@@ -31,6 +31,27 @@ main{flex:1;min-width:0}
 .sec{color:var(--violet);font-weight:700;margin:18px 0 0}
 nav#tabs.shown{display:block}
 body.inframe header{display:none}body.inframe{min-height:0!important;background:transparent!important}body.inframe .layout{padding-top:0;padding-left:0;padding-right:0}
+/* Inside the WordPress account page: the same look as the rest of the page (Katalog, Karta) – light menu, rounded
+   buttons, the site's own font – so it reads as one site, not a second system. */
+body.inframe{font-family:var(--wpfont,Lato,system-ui,sans-serif);color:#1A2333}
+body.inframe nav#tabs{background:#fff;border:1px solid var(--line);box-shadow:none;border-radius:14px}
+body.inframe nav#tabs .grp{color:#6B7686}
+body.inframe .tab{color:var(--violet);font-weight:600;border-radius:9px}
+body.inframe .tab:hover{background:#EEF3FA}
+body.inframe .tab.on{background:var(--violet);color:#fff}
+body.inframe .tab .cnt{background:#E6EEF8;color:var(--violet)}
+body.inframe .tab.on .cnt{background:rgba(255,255,255,.25);color:#fff}
+body.inframe .card{box-shadow:none;border:1px solid var(--line);border-radius:14px}
+body.inframe .tile{box-shadow:none;border-radius:14px}
+body.inframe .tile.accent{background:var(--violet)}
+body.inframe button{border-radius:999px;padding:8px 16px;font-weight:700}
+body.inframe button.ghost{border-color:var(--violet)}
+body.inframe input,body.inframe select,body.inframe textarea{border-color:#B8C3D3;border-radius:10px;padding:9px 11px}
+body.inframe .sec{font-size:1.05em}
+body.inframe .chip{background:#E6EEF8;color:var(--violet);font-weight:700}
+body.inframe .chip.p{background:var(--violet);color:#fff}
+body.inframe .chip.g{background:#E3F2E8;color:#1B5E20}
+@media (max-width:820px){body.inframe nav#tabs.shown{background:#fff;border:1px solid var(--line)}}
 body.embed{background:#F2F4F8}
 body.embed header{display:none}
 body.embed .layout{display:block;padding:12px 16px 30px;max-width:none}
@@ -145,6 +166,23 @@ if (window.AH_WP && window.AH_WP.frame) {
   // part of the WordPress page: the page scrolls (not this frame) – dialogs open where the person is looking
   const fe = (() => { try { return window.frameElement; } catch (e) { return null; } })();
   if (fe) {
+    // the site's own font (theme) – the panel reads as part of the page
+    try {
+      const pd = window.parent.document;
+      const ff = window.parent.getComputedStyle(pd.querySelector(".ahp") || pd.body).fontFamily;
+      if (ff) document.documentElement.style.setProperty("--wpfont", ff);
+      pd.querySelectorAll('link[rel="stylesheet"][href*="fonts"]').forEach(l => {
+        const c = document.createElement("link"); c.rel = "stylesheet"; c.href = l.href; document.head.appendChild(c);
+      });
+      // @font-face rules of the theme (fonts hosted on the site), with their addresses made absolute
+      let faces = "";
+      for (const sh of pd.styleSheets) {
+        let rules; try { rules = sh.cssRules; } catch (e) { continue; }
+        const base = sh.href || window.parent.location.href;
+        for (const r of rules || []) if (r.type === 5) faces += r.cssText.replace(/url\((['"]?)([^'")]+)\1\)/g, (m, q, u) => { try { return 'url("' + new URL(u, base).href + '")'; } catch (e) { return m; } }) + "\n";
+      }
+      if (faces) { const st = document.createElement("style"); st.textContent = faces; document.head.appendChild(st); }
+    } catch (e) {}
     const visibleTop = () => Math.max(0, -fe.getBoundingClientRect().top);
     const open = HTMLDialogElement.prototype.showModal;
     HTMLDialogElement.prototype.showModal = function () {
