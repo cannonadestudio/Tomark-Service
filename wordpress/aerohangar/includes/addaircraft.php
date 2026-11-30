@@ -64,10 +64,12 @@ function ah_add_aircraft_html(int $uid, string $page): string
         . $f('S/N silnika', '<input name="engineSerial" maxlength="40" value="' . $v('engineSerial') . '">')
         . $f('Rok produkcji', '<input name="year" type="number" min="1900" max="' . (int)gmdate('Y') . '" value="' . $v('yearBuilt') . '">')
         . $f('Nalot (h)', '<input name="hours" type="number" min="0" max="100000" step="0.1" inputmode="decimal" placeholder="0" value="' . esc_attr($hours) . '">')
-        . $f('Zdjęcie samolotu (JPG/PNG, do 8 MB)', ($pid ? '<img src="' . esc_url((string)wp_get_attachment_image_url($pid, 'medium')) . '" alt="" style="max-width:180px;border-radius:8px;margin-bottom:4px">' : '')
+        . $f('Zdjęcie samolotu – z dysku (JPG/PNG/WEBP, do 2 MB)', ($pid ? '<img src="' . esc_url((string)wp_get_attachment_image_url($pid, 'medium')) . '" alt="" style="max-width:180px;border-radius:8px;margin-bottom:4px">' : '')
             . '<input name="photo" type="file" accept="image/jpeg,image/png,image/webp">'
             . ($pid ? '<label style="font-weight:400;display:flex;gap:6px;align-items:center;margin-top:4px"><input type="checkbox" name="photo_remove" value="1" style="width:auto!important"> usuń zdjęcie</label>' : '')
-            . '<small class="muted">Bez własnego zdjęcia pokażemy publiczne zdjęcie tej rejestracji z Planespotters.net (jeśli jest).</small>')
+            . '<small class="muted">Bez własnego zdjęcia pokażemy zdjęcie tej rejestracji z Planespotters.net albo poglądowe zdjęcie typu.</small>')
+        . $f('…albo z linku (adres zdjęcia JPG/PNG/WEBP, do 2 MB)', '<input name="photo_url" type="url" placeholder="https://…/zdjecie.jpg" autocomplete="off">')
+        . $f('Autor / źródło zdjęcia (pokaże się pod zdjęciem)', '<input name="photo_credit" maxlength="120" placeholder="np. Jan Kowalski / JetPhotos" value="' . esc_attr($ed ? ah_ac_photo_credit($uid, (string)$ed['id']) : '') . '">')
         . '<div class="ahx-wide"><p class="muted" style="margin:0 0 8px">Typu nie ma na liście? Dodaj własny typ w aplikacji AeroHangar (Samolot → Typ → Własny typ) – po synchronizacji pojawi się tutaj.'
         . ' Zmiany trafią do aplikacji przy najbliższej synchronizacji telefonu.</p>'
         . wp_nonce_field('ah_add_aircraft', 'ah_add_nonce', true, false)
@@ -137,7 +139,9 @@ add_action('template_redirect', function () {
     $r = $aid !== '' ? ah_edit_aircraft($uid, $aid, $in) : ah_add_aircraft($uid, $in);
     if (!is_wp_error($r)) {
         if (!empty($in['photo_remove'])) ah_ac_photo_remove($uid, (string)$r);
+        ah_ac_photo_credit($uid, (string)$r, (string)($in['photo_credit'] ?? ''));
         $p = ah_ac_photo_save($uid, (string)$r);
+        if (!is_wp_error($p) && empty($_FILES['photo']['name']) && trim((string)($in['photo_url'] ?? '')) !== '') $p = ah_ac_photo_from_url($uid, (string)$r, (string)$in['photo_url']);
         if (is_wp_error($p)) { $aid = (string)$r; $r = $p; }
     }
     $back = function_exists('ah_login_page_url') ? ah_login_page_url() : home_url('/');
