@@ -252,7 +252,7 @@ function ah_portal_html(): string
             $acc = ah_access_active($uid) ? ah_access($uid) : null;
             $h .= '<div class="ahp-card"><h3>Status</h3>';
             if ($perm['blocked']) $h .= '<p class="bad"><b>Konto zablokowane przez administratora.</b></p>';
-            elseif (!ah_has_access($uid)) $h .= '<p class="bad"><b>Brak aktywnego dostępu.</b> ' . esc_html(cannonade_t('paid_only')) . '</p>' . apply_filters('cannonade_offer_html', '', $uid);
+            elseif (!ah_has_access($uid)) $h .= '<p class="bad"><b>Brak aktywnego dostępu.</b> ' . esc_html(cannonade_t('paid_only')) . '</p>' . ah_lic_form_html() . apply_filters('cannonade_offer_html', '', $uid);
             else {
                 $h .= '<p class="ok"><b>Dostęp aktywny</b>' . ($acc ? ' – ' . ((int)$acc['until'] === 0 ? 'bez limitu czasu' : 'do ' . esc_html(wp_date('Y-m-d', (int)$acc['until']))) : '') . '</p>';
                 $h .= '<table><tr><td>Plan</td><td>' . esc_html(ah_plans()[$perm['plan']] ?? ($perm['plan'] ?: '—')) . '</td></tr>'
@@ -261,6 +261,7 @@ function ah_portal_html(): string
                     . '<tr><td>Możliwości</td><td>' . implode('', array_map(fn($c) => '<span class="chip">' . esc_html(ah_caps_all()[$c]) . '</span>', $caps)) . '</td></tr>';
                 if ($cid) { $c = ah_public_contact($cid); $h .= '<tr><td>Wizytówka w katalogu</td><td>' . esc_html($c['name'] ?? $cid) . '</td></tr>'; }
                 $h .= '</table>';
+                $h .= ah_lic_form_html();
                 if (!$cid && array_intersect(['requests', 'listing', 'stats'], $caps)) $h .= '<p class="muted">Firma (serwis, mechanik, szkoła, dealer)? Administrator połączy Twoje konto z wizytówką w katalogu – wtedy pojawią się zakładki Zapytania, Wizytówka i Statystyki.</p>';
             }
             $h .= '</div>';
