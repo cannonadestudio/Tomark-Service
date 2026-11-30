@@ -210,7 +210,7 @@ function ah_ac_info_html(int $uid, array $a, ?array $type, ?array $eng, string $
 .ahi-photo{margin:-4px -4px 12px;border-radius:6px;overflow:hidden;background:#0E1520;display:block;box-shadow:0 2px 8px rgba(0,0,0,.18)}.ahi-photo small{background:#fff}
 .ahi-photo img{display:block;width:100%;height:auto;max-height:none;object-fit:contain;background:#0E1520}
 .ahi-photo small{display:block;padding:4px 8px;color:#6B7686;font-size:.78em}
-.ahi-nophoto{aspect-ratio:3/2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#1E56AE!important;text-decoration:none!important;font-weight:700;border:1px dashed #9DB7DE}
+.ahi-nophoto{background:#EEF3FA!important;box-shadow:none!important;aspect-ratio:3/2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#1E56AE!important;text-decoration:none!important;font-weight:700;border:1px dashed #9DB7DE}
 .ahi-nophoto span{font-size:2.2em}
 .ahi-tbl{width:100%;border-collapse:collapse;font-size:.95em}.ahi-tbl th{text-align:left;color:#55606F;font-weight:400;padding:6px 8px 6px 0;width:42%;border-bottom:1px solid #EEF1F5}.ahi-tbl td{padding:6px 0;font-weight:700;color:#0B2A5B;border-bottom:1px solid #EEF1F5}
 .ahi-sph{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.ahi-sph h3{margin:0}
