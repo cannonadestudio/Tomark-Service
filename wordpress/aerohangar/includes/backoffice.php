@@ -42,14 +42,22 @@ function ah_is_staff(): bool
     return current_user_can('aerohangar_view') || current_user_can('manage_options');
 }
 
-/** May this account open the panel as a client? Only mechanic accounts (plan „Mechanik”) with access. */
+/**
+ * Client panel (part of the back office for app users) – switched off: pilots, mechanics and companies do not get
+ * the back office (ads, partners, other modules); they work on the account page (Karta, Checklista, Flota).
+ */
 function ah_client_panel(int $uid): bool
 {
-    return $uid && ah_has_access($uid) && (ah_permissions($uid)['plan'] ?? '') === 'mechanic'
-        && (ah_user_sections($uid) || ah_can($uid, 'fleet'));
+    return false;
 }
 
-/** The back office („Zaplecze AeroHangar”): administrator / AeroHangar team and mechanic accounts only. */
+// WordPress editors (Redaktor) belong to the AeroHangar team: they get the back office (capability aerohangar_view).
+add_action('init', function () {
+    $r = get_role('editor');
+    if ($r && !$r->has_cap('aerohangar_view')) $r->add_cap('aerohangar_view');
+});
+
+/** The back office („Zaplecze AeroHangar”, tab „Baza AeroHangar”): administrator and editors / AeroHangar team only. */
 function ah_backoffice_allowed(int $uid = 0): bool
 {
     $uid = $uid ?: get_current_user_id();
@@ -176,6 +184,13 @@ function ah_state_apply(array &$s, array $op): void
             $s['aircraft'] = array_values((array)($s['aircraft'] ?? []));
             $s['aircraft'][] = $ac;
             if (empty($s['selectedId'])) $s['selectedId'] = $ac['id'];
+            break;
+        case 'aircraft_edit':
+            $keep = ['typeId', 'registration', 'serial', 'engineSerial', 'yearBuilt', 'hours', 'hoursUpdatedEpochDay'];
+            foreach ((array)($s['aircraft'] ?? []) as $i => $a) {
+                if (!is_array($a) || ($a['id'] ?? '') !== $aid) continue;
+                foreach ((array)($op['fields'] ?? []) as $k => $val) if (in_array($k, $keep, true)) $s['aircraft'][$i][$k] = $val;
+            }
             break;
         case 'protocol_save':
         case 'protocol_delete':

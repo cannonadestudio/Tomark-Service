@@ -404,10 +404,11 @@ function ah_dashboard_html(int $uid, string $page): string
     $a = $list[0];
     foreach ($list as $x) if (($x['id'] ?? '') === $sel) $a = $x;
 
-    if (($_GET['ahadd'] ?? '') === 'ok') $h .= '<p class="ok" style="margin:0 0 10px"><b>Samolot dodany.</b> Aplikacja AeroHangar dostanie go przy najbliższej synchronizacji.</p>';
+    if (in_array($_GET['ahadd'] ?? '', ['ok', 'saved'], true)) $h .= '<p class="ok" style="margin:0 0 10px"><b>' . (($_GET['ahadd'] ?? '') === 'ok' ? 'Samolot dodany.' : 'Zmiany zapisane.') . '</b> Aplikacja AeroHangar dostanie je przy najbliższej synchronizacji.</p>';
     $h .= '<nav class="ahd-ac">';
     foreach ($list as $x) $h .= '<a class="' . (($x['id'] ?? '') === ($a['id'] ?? '') ? 'on' : '') . '" href="' . esc_url(add_query_arg(['ah' => 'card', 'ac' => $x['id'] ?? ''], $page)) . '">' . esc_html($x['registration'] ?? '?') . '</a>';
     $h .= '<a class="ahd-add" href="' . esc_url(add_query_arg('ah', 'add', $page)) . '" style="border:1px dashed #1E56AE;background:#fff;color:#1E56AE">+ Dodaj samolot</a>';
+    $h .= '<a class="ahd-add" href="' . esc_url(add_query_arg(['ah' => 'add', 'edit' => $a['id'] ?? ''], $page)) . '" style="border:1px solid #1E56AE;background:#fff;color:#1E56AE">✎ Edytuj ' . esc_html($a['registration'] ?? '') . '</a>';
     $h .= '</nav>';
 
     $type = $cat['types'][$a['typeId'] ?? ''] ?? null;

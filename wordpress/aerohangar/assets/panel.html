@@ -30,7 +30,7 @@ main{flex:1;min-width:0}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin:12px 0}
 .sec{color:var(--violet);font-weight:700;margin:18px 0 0}
 nav#tabs.shown{display:block}
-body.inframe header{display:none}body.inframe .layout{padding-top:10px}
+body.inframe header{display:none}body.inframe{min-height:0!important;background:transparent!important}body.inframe .layout{padding-top:0;padding-left:0;padding-right:0}
 body.embed{background:#F2F4F8}
 body.embed header{display:none}
 body.embed .layout{display:block;padding:12px 16px 30px;max-width:none}
@@ -140,7 +140,26 @@ const $ = s => document.querySelector(s);
 const isClient = () => state.user?.role === "client";
 const EMBED = !!(window.AH_WP && window.AH_WP.embed);
 if (EMBED) document.body.classList.add("embed");
-if (window.AH_WP && window.AH_WP.frame) document.body.classList.add("inframe");
+if (window.AH_WP && window.AH_WP.frame) {
+  document.body.classList.add("inframe");
+  // part of the WordPress page: the page scrolls (not this frame) – dialogs open where the person is looking
+  const fe = (() => { try { return window.frameElement; } catch (e) { return null; } })();
+  if (fe) {
+    const visibleTop = () => Math.max(0, -fe.getBoundingClientRect().top);
+    const open = HTMLDialogElement.prototype.showModal;
+    HTMLDialogElement.prototype.showModal = function () {
+      open.call(this);
+      const vh = window.parent.innerHeight;
+      this.style.position = "fixed"; this.style.margin = "0 auto"; this.style.top = (visibleTop() + 16) + "px";
+      this.style.maxHeight = (vh - 32) + "px"; this.style.overflow = "auto";
+    };
+    const scrollTo0 = window.scrollTo.bind(window);
+    window.scrollTo = function (x, y) {
+      if (y === 0 && fe.getBoundingClientRect().top < 0) window.parent.scrollTo({ top: window.parent.scrollY + fe.getBoundingClientRect().top - 90, behavior: "smooth" });
+      return scrollTo0(x, y);
+    };
+  }
+}
 const CLIENT_FILE_TABS = { contacts: "contacts", examiners: "examiners" };
 function secOf(tab) { if (CGROUPS[tab]) return CGROUPS[tab].file === "examiners" ? "examiners" : "contacts"; return tab }
 function canSee(tab) {
