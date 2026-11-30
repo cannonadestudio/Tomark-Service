@@ -207,8 +207,8 @@ function ah_ac_info_html(int $uid, array $a, ?array $type, ?array $eng, string $
 
     $css = '<style>
 .ahi-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:18px;align-items:start;margin:0 0 20px}.ahi-grid>.ahp-card{margin:0!important}.ahd-hero{margin-bottom:18px!important}.ahd-grid{margin-top:20px!important}
-.ahi-photo{margin:-4px -4px 12px;border-radius:12px;overflow:hidden;background:#EEF3FA;display:block}
-.ahi-photo img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover}
+.ahi-photo{margin:-4px -4px 12px;border-radius:6px;overflow:hidden;background:#0E1520;display:block;box-shadow:0 2px 8px rgba(0,0,0,.18)}.ahi-photo small{background:#fff}
+.ahi-photo img{display:block;width:100%;height:auto;max-height:none;object-fit:contain;background:#0E1520}
 .ahi-photo small{display:block;padding:4px 8px;color:#6B7686;font-size:.78em}
 .ahi-nophoto{aspect-ratio:3/2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#1E56AE!important;text-decoration:none!important;font-weight:700;border:1px dashed #9DB7DE}
 .ahi-nophoto span{font-size:2.2em}
