@@ -2,7 +2,7 @@
 Contributors: Cannonade Łukasz Bełdowski
 Requires at least: 6.2
 Requires PHP: 8.1
-Stable tag: 1.16.0
+Stable tag: 1.17.0
 License: GPLv2 or later
 
 Serwer aplikacji AeroHangar w WordPressie + konta pilotów (Konto Cannonade: jeden klucz dla AeroHangar i Pilot Logbook) + sprzedaż dostępu przez WooCommerce.
@@ -31,6 +31,9 @@ UWAGA (Google Play): w aplikacji z Google Play nie umieszczaj linków ani przyci
 Publiczne: wp-content/uploads/aerohangar/data/*.json. Prywatne: tabela {prefix}aerohangar_store w bazie WordPressa (kopia bazy = kopia wszystkiego).
 
 == Changelog ==
+= 1.17.0 =
+* Zakładka „Katalog” dla wszystkich kont: biuletyny, typy samolotów, komunikaty i kontakty – tylko do odczytu, z wyszukiwaniem. Zaplecze (Baza AeroHangar) tylko dla administratora i redaktorów.
+
 = 1.16.0 =
 * Edycja samolotu w przeglądarce (Karta → „✎ Edytuj”).
 * Baza AeroHangar tylko dla administratora i redaktorów (rola Redaktor dostaje uprawnienie zespołu AeroHangar); piloci, mechanicy i firmy nie mają zaplecza.

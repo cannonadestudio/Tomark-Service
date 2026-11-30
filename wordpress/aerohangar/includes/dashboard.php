@@ -406,7 +406,15 @@ function ah_dashboard_html(int $uid, string $page): string
 
     if (in_array($_GET['ahadd'] ?? '', ['ok', 'saved'], true)) $h .= '<p class="ok" style="margin:0 0 10px"><b>' . (($_GET['ahadd'] ?? '') === 'ok' ? 'Samolot dodany.' : 'Zmiany zapisane.') . '</b> Aplikacja AeroHangar dostanie je przy najbliższej synchronizacji.</p>';
     $h .= '<nav class="ahd-ac">';
-    foreach ($list as $x) $h .= '<a class="' . (($x['id'] ?? '') === ($a['id'] ?? '') ? 'on' : '') . '" href="' . esc_url(add_query_arg(['ah' => 'card', 'ac' => $x['id'] ?? ''], $page)) . '">' . esc_html($x['registration'] ?? '?') . '</a>';
+    if (count($list) > 10) {
+        // many aircraft (mechanic, school): one list instead of rows of buttons
+        usort($list, fn($x, $y) => strnatcasecmp((string)($x['registration'] ?? ''), (string)($y['registration'] ?? '')));
+        $h .= '<select aria-label="Samolot" onchange="location.href=this.value" style="padding:8px 12px;border:1px solid #1E56AE;border-radius:10px;font-weight:700;color:#0B2A5B;min-width:220px">';
+        foreach ($list as $x) $h .= '<option value="' . esc_url(add_query_arg(['ah' => 'card', 'ac' => $x['id'] ?? ''], $page)) . '"' . selected(($x['id'] ?? ''), ($a['id'] ?? ''), false) . '>' . esc_html(($x['registration'] ?? '?') . ' – ' . ($cat['types'][$x['typeId'] ?? '']['name'] ?? '')) . '</option>';
+        $h .= '</select><span style="align-self:center;color:#55606F">' . count($list) . ' samolotów</span>';
+    } else {
+        foreach ($list as $x) $h .= '<a class="' . (($x['id'] ?? '') === ($a['id'] ?? '') ? 'on' : '') . '" href="' . esc_url(add_query_arg(['ah' => 'card', 'ac' => $x['id'] ?? ''], $page)) . '">' . esc_html($x['registration'] ?? '?') . '</a>';
+    }
     $h .= '<a class="ahd-add" href="' . esc_url(add_query_arg('ah', 'add', $page)) . '" style="border:1px dashed #1E56AE;background:#fff;color:#1E56AE">+ Dodaj samolot</a>';
     $h .= '<a class="ahd-add" href="' . esc_url(add_query_arg(['ah' => 'add', 'edit' => $a['id'] ?? ''], $page)) . '" style="border:1px solid #1E56AE;background:#fff;color:#1E56AE">✎ Edytuj ' . esc_html($a['registration'] ?? '') . '</a>';
     $h .= '</nav>';

@@ -216,6 +216,7 @@ function ah_portal_html(): string
     if ($cid && in_array('listing', $caps, true)) $tabs['listing'] = 'Wizytówka';
     if ($cid && in_array('stats', $caps, true)) $tabs['stats'] = 'Statystyki';
     // the data base (bulletins, types, contacts…) right on this page, without wp-admin
+    $tabs['cat'] = 'Katalog';   // bulletins, types, notices, contacts – read only, for everyone
     if (ah_backoffice_allowed($uid)) $tabs['panel'] = 'Baza AeroHangar';
     $all = $tabs + $set + ['add' => 'Dodaj samolot'];
     $tab = isset($all[$_GET['ah'] ?? '']) ? $_GET['ah'] : (ah_has_access($uid) ? 'card' : 'start');
@@ -240,6 +241,10 @@ function ah_portal_html(): string
 
         case 'check':
             $h .= ah_checklist_html($uid, $page);
+            break;
+
+        case 'cat':
+            $h .= ah_catalog_html($page);
             break;
 
         case 'add':
