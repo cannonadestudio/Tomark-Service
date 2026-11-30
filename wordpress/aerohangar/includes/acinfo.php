@@ -66,6 +66,39 @@ function ah_planespotters(string $reg): ?array
     return $out['src'] ? $out : null;
 }
 
+/**
+ * Example photo of the aircraft TYPE from Wikipedia (when there is no photo of this registration).
+ * Tries the full type name, then shorter ones ("BRM Aero Bristell B23" → "BRM Aero Bristell"); a result counts only
+ * when its article title shares a real word with the type name and it has a picture. Cached for a month.
+ */
+function ah_type_photo(string $name): ?array
+{
+    $name = trim($name);
+    if ($name === '') return null;
+    $k = 'ah_tp_' . md5($name);
+    $c = get_transient($k);
+    if (is_array($c)) return $c['src'] ? $c : null;
+    $words = preg_split('/\s+/u', $name);
+    $key = array_filter(array_map('mb_strtolower', $words), fn($w) => mb_strlen($w) >= 4 && !preg_match('/^\d/', $w));
+    $out = ['src' => '', 'link' => '', 'title' => ''];
+    $failed = false;
+    for ($n = count($words); $n >= 2 && !$out['src']; $n--) {
+        $q = implode(' ', array_slice($words, 0, $n));
+        $r = wp_remote_get('https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrlimit=1&prop=pageimages|info&inprop=url&piprop=thumbnail&pithumbsize=900&format=json&gsrsearch=' . rawurlencode($q),
+            ['timeout' => 6, 'user-agent' => 'AeroHangar/' . AEROHANGAR_VERSION . ' (' . home_url('/') . ')']);
+        if (is_wp_error($r) || wp_remote_retrieve_response_code($r) !== 200) { $failed = true; break; }
+        $p = array_values((array)(json_decode(wp_remote_retrieve_body($r), true)['query']['pages'] ?? []))[0] ?? null;
+        if (!is_array($p) || empty($p['thumbnail']['source'])) continue;
+        $t = mb_strtolower((string)($p['title'] ?? ''));
+        if (str_starts_with($t, 'list of')) continue;
+        $hit = false;
+        foreach ($key as $w) if (mb_strpos($t, $w) !== false) $hit = true;
+        if ($hit) $out = ['src' => (string)$p['thumbnail']['source'], 'link' => (string)($p['fullurl'] ?? ''), 'title' => (string)$p['title']];
+    }
+    set_transient($k, $out, $failed ? HOUR_IN_SECONDS : MONTH_IN_SECONDS);
+    return $out['src'] ? $out : null;
+}
+
 /** Speed in both units: [kmh, kt]. */
 function ah_speed_units(float $v, string $unit): array
 {
@@ -74,7 +107,7 @@ function ah_speed_units(float $v, string $unit): array
     return [$v, $v / 1.852];
 }
 
-function ah_ac_info_html(int $uid, array $a, ?array $type, ?array $eng, string $page): string
+function ah_ac_info_html(int $uid, array $a, ?array $type, ?array $eng, string $page, string $nextHtml = ''): string
 {
     $reg = (string)($a['registration'] ?? '');
     $aid = (string)($a['id'] ?? '');
@@ -86,6 +119,9 @@ function ah_ac_info_html(int $uid, array $a, ?array $type, ?array $eng, string $
     } elseif ($ps = ah_planespotters($reg)) {
         $photo = '<div class="ahi-photo"><a href="' . esc_url($ps['link']) . '" target="_blank" rel="noopener"><img src="' . esc_url($ps['src']) . '" alt="' . esc_attr($reg) . '" loading="lazy"></a>'
             . '<small>© ' . esc_html($ps['by'] ?: 'Planespotters.net') . ' · <a href="' . esc_url($ps['link']) . '" target="_blank" rel="noopener">Planespotters.net</a></small></div>';
+    } elseif ($wp = ah_type_photo((string)($type['name'] ?? ''))) {
+        $photo = '<div class="ahi-photo"><a href="' . esc_url($wp['link']) . '" target="_blank" rel="noopener"><img src="' . esc_url($wp['src']) . '" alt="' . esc_attr($type['name'] ?? '') . '" loading="lazy"></a>'
+            . '<small>Zdjęcie poglądowe typu ' . esc_html($wp['title']) . ' · <a href="' . esc_url($wp['link']) . '" target="_blank" rel="noopener">Wikipedia / Wikimedia Commons</a> · <a href="' . esc_url(add_query_arg(['ah' => 'add', 'edit' => $aid], $page)) . '">dodaj własne</a></small></div>';
     } else {
         $photo = '<a class="ahi-photo ahi-nophoto" href="' . esc_url(add_query_arg(['ah' => 'add', 'edit' => $aid], $page)) . '"><span>✈</span>Dodaj zdjęcie samolotu</a>';
     }
@@ -148,10 +184,12 @@ function ah_ac_info_html(int $uid, array $a, ?array $type, ?array $eng, string $
 .ahi-sp b{font-size:1.05em}.ahi-sp .v{margin-top:4px}.ahi-sp .v span{font-size:2.1em;font-weight:800;line-height:1}.ahi-sp .v small{margin-left:4px}
 .ahi-sp .o{font-size:.9em;margin-top:4px;opacity:.85}.ahi-sp .d{font-size:.85em;margin-top:4px;opacity:.9}
 .ahi-sp.app{background:#1E56AE;color:#fff}.ahi-sp.red{background:#C62828;color:#fff}
-.ahi-fr{display:flex!important;align-items:center;gap:12px;text-decoration:none!important;color:#0B2A5B!important;margin:0 0 12px}
+.ahi-fr{display:flex!important;align-items:center;gap:12px;text-decoration:none!important;color:#0B2A5B!important;margin:0 0 12px}.ahi-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:stretch;margin:0 0 12px}.ahi-row>*{margin:0!important;height:100%;box-sizing:border-box}@media(max-width:820px){.ahi-row{grid-template-columns:1fr}}
 .ahi-fr .ic{font-size:1.6em}.ahi-fr b{display:block;font-size:1.1em}.ahi-fr small{color:#55606F}.ahi-fr .go{margin-left:auto;font-size:1.3em}
 @media(max-width:820px){.ahi-grid{grid-template-columns:1fr}}
 </style>';
     $js = '<script>(function(){document.querySelectorAll(".ahi-unit button").forEach(function(b){b.addEventListener("click",function(){var u=b.dataset.u,card=b.closest(".ahi-speeds");card.querySelectorAll(".ahi-unit button").forEach(function(x){x.classList.toggle("on",x===b)});card.querySelectorAll(".ahi-sp").forEach(function(t){var v=t.querySelector(".v");v.querySelector("span").textContent=v.dataset[u];v.querySelector("small").textContent=u==="kt"?"kt":"km/h";t.querySelector(".o").textContent=(u==="kt"?v.dataset.kmh+" km/h":v.dataset.kt+" kt")});try{localStorage.setItem("ahUnit",u)}catch(e){}})});try{var s=localStorage.getItem("ahUnit");if(s==="kt"){var b=document.querySelector(".ahi-unit button[data-u=kt]");b&&b.click()}}catch(e){}})();</script>';
-    return $css . $frh . '<div class="ahi-grid">' . $data . $speeds . '</div>' . $js;
+    // next inspection and the latest flights side by side
+    $row = $nextHtml !== '' ? '<div class="ahi-row">' . $nextHtml . $frh . '</div>' : $frh;
+    return $css . $row . '<div class="ahi-grid">' . $data . $speeds . '</div>' . $js;
 }

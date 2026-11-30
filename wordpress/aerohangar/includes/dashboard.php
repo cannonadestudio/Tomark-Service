@@ -431,6 +431,7 @@ function ah_dashboard_html(int $uid, string $page): string
     $next = null;
     foreach ($due as $d) if ($d['remH'] !== null && $d['status'] !== 'DONE' && ($next === null || $d['remH'] < $next['remH'])) $next = $d;
 
+    $mark = strlen($h);
     if ($next) {
         [$label, $col] = ah_status_look($next['status']);
         $rem = (float)$next['remH'];
@@ -451,7 +452,9 @@ function ah_dashboard_html(int $uid, string $page): string
         $h .= '<div class="ahp-card"><span class="ahd-lbl">Do kolejnego przeglądu</span><p>Brak danych do wyliczenia – wpisz w aplikacji, kiedy przeglądy były wykonane ostatnio.</p></div>';
     }
 
-    $h .= ah_ac_info_html($uid, $a, $type, $eng, $page);
+    $nextHtml = substr($h, $mark);
+    $h = substr($h, 0, $mark);
+    $h .= ah_ac_info_html($uid, $a, $type, $eng, $page, $nextHtml);
 
     // Items due soon / overdue (hours or calendar)
     $att = array_values(array_filter($due, fn($d) => in_array($d['status'], ['OVERDUE', 'DUE', 'SOON'], true)));
