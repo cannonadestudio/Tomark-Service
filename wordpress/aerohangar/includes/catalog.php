@@ -82,6 +82,8 @@ function ah_cat_items(string $sec, string $q): array
     $c = (array)(ah_json_file($g[1])['contacts'] ?? []);
     $c = array_values(array_filter($c, fn($x) => is_array($x) && in_array($x['kind'] ?? '', $g[0], true)
         && $has([$x['name'] ?? '', $x['city'] ?? '', $x['country'] ?? '', $x['address'] ?? '', $x['brands'] ?? [], $x['note'] ?? ''])));
+    // partners are shown above every contact list (like in the app), not inside it
+    $c = array_values(array_filter($c, fn($x) => !ah_partner_active($x)));
     usort($c, fn($x, $y) => strnatcasecmp((string)($x['name'] ?? ''), (string)($y['name'] ?? '')));
     return $c;
 }
@@ -119,6 +121,7 @@ function ah_catalog_html(string $page): string
 .ahk-item .m a{color:#1E56AE}
 .ahk-tag{display:inline-block;padding:1px 8px;border-radius:999px;background:#E6EEF8;color:#0B2A5B;font-size:.78em;font-weight:700;margin-right:4px}
 .ahk-tag.k{background:#1E56AE;color:#fff}
+.ahk-main .ahd-partners{margin:0 0 16px}
 .ahk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
 .ahk-pg{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
 .ahk-pg a,.ahk-pg span{padding:6px 11px;border-radius:8px;border:1px solid #DDE3EB;text-decoration:none!important;color:#0B2A5B!important}
@@ -138,6 +141,8 @@ function ah_catalog_html(string $page): string
         . ($q !== '' ? '<a href="' . esc_url(add_query_arg(['ah' => 'cat', 'sec' => $sec], $page)) . '" style="align-self:center">wyczyść</a>' : '')
         . '</form><p class="ahk-count">' . $total . ' ' . ($total === 1 ? 'pozycja' : 'pozycji') . ($q !== '' ? ' dla „' . esc_html($q) . '”' : '') . '</p>';
 
+    // ★ Partners AeroHangar – at the top of every contact list, the same card as on Karta (like in the app)
+    if (isset(ah_cat_groups()[$sec])) $h .= ah_partners_html();
     if (!$items) {
         $h .= '<div class="ahk-item">Brak pozycji.</div>';
     } elseif ($sec === 'bulletins') {
@@ -171,7 +176,8 @@ function ah_catalog_html(string $page): string
         $h .= '<div class="ahk-grid">';
         foreach ($items as $c) {
             $where = trim(implode(', ', array_filter([$c['address'] ?? ($c['city'] ?? ''), $c['country'] ?? ''])));
-            $h .= '<div class="ahk-item"><div class="t">' . esc_html($c['name'] ?? '') . '</div><div class="m"><span class="ahk-tag">' . esc_html(ah_cat_kind_label((string)($c['kind'] ?? ''))) . '</span>'
+            $star = ah_partner_active($c);
+            $h .= '<div class="ahk-item' . ($star ? ' star' : '') . '"><div class="t">' . ($star ? '<span class="ahk-star" title="Polecany partner AeroHangar">★</span> ' : '') . esc_html($c['name'] ?? '') . '</div><div class="m">' . ($star ? '<span class="ahk-tag ahk-pro">Polecany</span>' : '') . '<span class="ahk-tag">' . esc_html(ah_cat_kind_label((string)($c['kind'] ?? ''))) . '</span>'
                 . ($where !== '' ? '<span>' . esc_html($where) . '</span>' : '') . '</div><div class="m">'
                 . (!empty($c['phone']) ? '<a href="tel:' . esc_attr(preg_replace('/[^0-9+]/', '', (string)$c['phone'])) . '">' . esc_html($c['phone']) . '</a>' : '')
                 . (!empty($c['email']) && is_email($c['email']) ? '<a href="mailto:' . esc_attr($c['email']) . '">' . esc_html($c['email']) . '</a>' : '')
