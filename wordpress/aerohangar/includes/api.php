@@ -327,10 +327,11 @@ function ah_api_dispatch(): void
                 }
                 // Gemini key for the registration lookup: kept only when a new one is typed; '-' removes it
                 if (array_key_exists('geminiKey', $body ?? [])) {
-                    $gk = trim((string)$body['geminiKey']);
+                    $gk = trim(preg_replace('/\s+/', '', (string)$body['geminiKey']), "\"' ");   // pasted with spaces, line breaks or quotes
+                    if (preg_match('/^(?:GEMINI_API_KEY|GOOGLE_API_KEY|key)\s*[:=]\s*(.+)$/i', $gk, $m)) $gk = trim($m[1], "\"' ");
                     if ($gk === '-') $new['geminiKey'] = '';
                     elseif ($gk !== '') {
-                        if (!preg_match('/^[A-Za-z0-9_\-]{20,80}$/', $gk)) ah_out(400, ['error' => 'Klucz Gemini wygląda na niepoprawny.']);
+                        if (!preg_match('/^[\x21-\x7E]{20,300}$/', $gk)) ah_out(400, ['error' => 'Klucz Gemini wygląda na niepoprawny – skopiuj go jeszcze raz z aistudio.google.com (bez spacji).']);
                         $new['geminiKey'] = $gk;
                     }
                 }
