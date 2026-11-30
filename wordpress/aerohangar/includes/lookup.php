@@ -4,7 +4,9 @@
  * internet and PROPOSES the aircraft data (type, serial number, year, engine) with the sources – the person checks it
  * and clicks „Zastosuj”; nothing is saved without that.
  * Sources: adsbdb.com (free aircraft database, mostly aircraft seen on ADS-B) and – when the administrator entered a
- * Gemini API key in the AeroHangar settings – Google search through Gemini (finds registers, club and sale pages).
+ * Gemini API key in the AeroHangar settings – Google search through Gemini, pointed first at the Flightradar24 and
+ * JetPhotos pages of the registration (as Google sees them – no scraping of those sites), then registers, clubs, sales.
+ * Only facts (type, serial, year, engine) are taken – never photos or owner data.
  * Results are cached per registration (30 days); each account may run 30 lookups a day.
  */
 defined('ABSPATH') || exit;
@@ -58,8 +60,9 @@ function ah_lookup_reg(string $reg): array
     // 2) Google search through Gemini (when a key is set)
     $key = ah_lookup_gemini_key();
     if ($key !== '') {
-        $prompt = "Wyszukaj w internecie publiczne informacje o statku powietrznym o znakach rejestracyjnych $reg "
-            . "(rejestry lotnicze, strony aeroklubów, szkół, producentów, ogłoszenia sprzedaży, zdjęcia z opisem). "
+        $prompt = "Wyszukaj w internecie publiczne informacje o statku powietrznym o znakach rejestracyjnych $reg. "
+            . "Sprawdź w pierwszej kolejności strony Flightradar24 (flightradar24.com/data/aircraft/" . strtolower($reg) . ") i JetPhotos "
+            . "(jetphotos.com/registration/$reg – opisy zdjęć podają typ i numer seryjny), potem rejestry lotnicze, strony aeroklubów, szkół, producentów i ogłoszenia sprzedaży. "
             . "Podaj tylko fakty potwierdzone w źródłach; czego nie jesteś pewien – zostaw puste. Nie podawaj danych właściciela. "
             . 'Odpowiedz WYŁĄCZNIE jednym obiektem JSON: {"found":true/false,"manufacturer":"","model":"","serial":"","year":null,"engine":""}';
         $model = (string)(ah_settings()['geminiModel'] ?? '') ?: 'gemini-2.5-flash';
@@ -109,9 +112,9 @@ function ah_lookup_form_js(): string
         . 'function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;"}[c]})}'
         . 'function run(force){var v=reg.value.trim().toUpperCase();if(v.length<4||busy||(!force&&v===last))return;last=v;busy=true;box.hidden=false;box.innerHTML="<p>🔍 Szukam danych samolotu "+esc(v)+" w internecie…</p>";'
         . 'var b=new FormData();b.append("action","ah_lookup_reg");b.append("n",C.n);b.append("reg",v);fetch(C.ajax,{method:"POST",body:b,credentials:"same-origin"}).then(function(r){return r.json()}).then(function(j){busy=false;if(!j.success){box.innerHTML="<p>"+esc(j.data&&j.data.msg||"Nie udało się wyszukać.")+"</p>";return}var d=j.data;'
-        . 'if(!d.found){box.innerHTML="<p>Nie znalazłem w internecie danych samolotu <b>"+esc(v)+"</b>. Wpisz je ręcznie."+(d.ai?"":" <small>(wyszukiwanie Google wymaga klucza Gemini w ustawieniach AeroHangar)</small>")+"</p>";return}'
+        . 'if(!d.found){box.innerHTML="<p>Nie znalazłem w internecie danych samolotu <b>"+esc(v)+"</b>. Wpisz je ręcznie."+(d.ai?"":" <small>(wyszukiwanie Google wymaga klucza Gemini w ustawieniach AeroHangar)</small>")+"</p><p class=src>Sprawdź sam: <a href=\"https://www.flightradar24.com/data/aircraft/"+encodeURIComponent(v.toLowerCase())+"\" target=_blank rel=noopener>Flightradar24 ↗</a> · <a href=\"https://www.jetphotos.com/registration/"+encodeURIComponent(v)+"\" target=_blank rel=noopener>JetPhotos ↗</a></p>";return}'
         . 'var rows=[["Typ",(d.manufacturer+" "+d.model).trim()],["Typ w AeroHangar",d.typeName||"– nie dopasowano, wybierz z listy –"],["Numer seryjny",d.serial],["Rok produkcji",d.year],["Silnik",d.engine]].filter(function(r){return r[1]});'
-        . 'box.innerHTML="<h4>Propozycja danych dla "+esc(v)+"</h4><table>"+rows.map(function(r){return"<tr><td>"+esc(r[0])+"</td><td><b>"+esc(r[1])+"</b></td></tr>"}).join("")+"</table>"+(d.sources.length?"<div class=src>Źródła: "+d.sources.map(function(s){return"<a href=\\""+esc(s.url)+"\\" target=_blank rel=noopener>"+esc(s.title)+"</a>"}).join(" · ")+"</div>":"")+"<p class=src>Sprawdź dane – wyszukiwarka może się pomylić.</p><div class=btns><button type=button class=cna-btn data-a=ok style=\\"border:0;cursor:pointer\\">Zastosuj</button><button type=button data-a=no style=\\"background:#fff;border:1px solid #B8C3D3;border-radius:999px;padding:8px 14px;cursor:pointer\\">Odrzuć</button></div>";'
+        . 'box.innerHTML="<h4>Propozycja danych dla "+esc(v)+"</h4><table>"+rows.map(function(r){return"<tr><td>"+esc(r[0])+"</td><td><b>"+esc(r[1])+"</b></td></tr>"}).join("")+"</table>"+(d.sources.length?"<div class=src>Źródła: "+d.sources.map(function(s){return"<a href=\\""+esc(s.url)+"\\" target=_blank rel=noopener>"+esc(s.title)+"</a>"}).join(" · ")+"</div>":"")+"<p class=src>Sprawdź dane – wyszukiwarka może się pomylić. Zobacz sam: <a href=\"https://www.flightradar24.com/data/aircraft/"+encodeURIComponent(v.toLowerCase())+"\" target=_blank rel=noopener>Flightradar24 ↗</a> · <a href=\"https://www.jetphotos.com/registration/"+encodeURIComponent(v)+"\" target=_blank rel=noopener>JetPhotos ↗</a></p><div class=btns><button type=button class=cna-btn data-a=ok style=\\"border:0;cursor:pointer\\">Zastosuj</button><button type=button data-a=no style=\\"background:#fff;border:1px solid #B8C3D3;border-radius:999px;padding:8px 14px;cursor:pointer\\">Odrzuć</button></div>";'
         . 'box.querySelector("[data-a=ok]").onclick=function(){function set(n,val){var e=f.querySelector("[name="+n+"]");if(e&&val!==null&&val!==""&&val!==undefined)e.value=val}if(d.typeId)set("type",d.typeId);set("serial",d.serial);set("year",d.year);box.innerHTML="<p>✓ Dane wstawione do formularza – sprawdź i zapisz.</p>"};box.querySelector("[data-a=no]").onclick=function(){box.hidden=true}})'
         . '.catch(function(){busy=false;box.innerHTML="<p>Nie udało się wyszukać – spróbuj ponownie.</p>"})}'
         . 'reg.addEventListener("change",function(){run(false)});var bt=document.createElement("button");bt.type="button";bt.textContent="🔍 Szukaj danych w internecie";bt.style.cssText="margin-top:6px;background:#fff;border:1px solid #1E56AE;color:#1E56AE;border-radius:999px;padding:6px 12px;cursor:pointer;font-weight:700;align-self:flex-start";reg.parentNode.appendChild(bt);bt.onclick=function(){run(true)};'

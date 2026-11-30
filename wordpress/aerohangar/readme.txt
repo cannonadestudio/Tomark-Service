@@ -2,7 +2,7 @@
 Contributors: Cannonade Łukasz Bełdowski
 Requires at least: 6.2
 Requires PHP: 8.1
-Stable tag: 1.20.0
+Stable tag: 1.20.1
 License: GPLv2 or later
 
 Serwer aplikacji AeroHangar w WordPressie + konta pilotów (Konto Cannonade: jeden klucz dla AeroHangar i Pilot Logbook) + sprzedaż dostępu przez WooCommerce.
@@ -31,6 +31,9 @@ UWAGA (Google Play): w aplikacji z Google Play nie umieszczaj linków ani przyci
 Publiczne: wp-content/uploads/aerohangar/data/*.json. Prywatne: tabela {prefix}aerohangar_store w bazie WordPressa (kopia bazy = kopia wszystkiego).
 
 == Changelog ==
+= 1.20.1 =
+* Wyszukiwanie danych samolotu najpierw na stronach Flightradar24 i JetPhotos (przez Google); w propozycji linki do obu serwisów.
+
 = 1.20.0 =
 * Dodawanie samolotu: wyszukiwanie danych po rejestracji w internecie (adsbdb.com, Google przez Gemini – klucz w Ustawieniach) – propozycja typu, numeru seryjnego i roku do zatwierdzenia.
 
