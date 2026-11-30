@@ -2,7 +2,7 @@
 Contributors: Cannonade Łukasz Bełdowski
 Requires at least: 6.2
 Requires PHP: 8.1
-Stable tag: 1.20.3
+Stable tag: 1.20.4
 License: GPLv2 or later
 
 Serwer aplikacji AeroHangar w WordPressie + konta pilotów (Konto Cannonade: jeden klucz dla AeroHangar i Pilot Logbook) + sprzedaż dostępu przez WooCommerce.
@@ -31,6 +31,9 @@ UWAGA (Google Play): w aplikacji z Google Play nie umieszczaj linków ani przyci
 Publiczne: wp-content/uploads/aerohangar/data/*.json. Prywatne: tabela {prefix}aerohangar_store w bazie WordPressa (kopia bazy = kopia wszystkiego).
 
 == Changelog ==
+= 1.20.4 =
+* Rejestracja wpisana bez myślnika („SPRITE”) jest poprawiana na „SP-RITE”.
+
 = 1.20.3 =
 * Wyszukiwanie danych samolotu: nowsze modele Gemini, komunikat o błędzie dla administratora, błędy nie są zapamiętywane.
 

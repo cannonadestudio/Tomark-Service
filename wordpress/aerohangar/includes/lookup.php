@@ -11,6 +11,18 @@
  */
 defined('ABSPATH') || exit;
 
+/** „SPRITE” → „SP-RITE”: the dash after the country prefix, when it was left out. */
+function ah_reg_normalize(string $reg): string
+{
+    $r = strtoupper(preg_replace('/[^A-Za-z0-9-]/', '', $reg));
+    if ($r === '' || str_contains($r, '-') || strlen($r) < 4) return $r;
+    $two = ['SP', 'OK', 'OM', 'OE', 'HA', 'YR', 'LZ', 'LY', 'YL', 'ES', 'OH', 'OY', 'LN', 'SE', 'TF', 'EI', 'PH', 'OO', 'LX', 'HB', 'EC', 'CS', 'SX', 'TC', 'UR', 'EW', 'RA', '9A', 'S5', 'E7', 'YU', '4O', 'Z3', 'ZA', 'ER', 'VH', 'ZK', 'ZS', 'VT', 'JA'];
+    $one = ['D', 'F', 'G', 'I', 'C', 'B', 'M'];
+    if (in_array(substr($r, 0, 2), $two, true)) return substr($r, 0, 2) . '-' . substr($r, 2);
+    if (in_array($r[0], $one, true) && !preg_match('/^N/', $r)) return $r[0] . '-' . substr($r, 1);
+    return $r;
+}
+
 function ah_lookup_gemini_key(): string
 {
     $k = (string)(ah_settings()['geminiKey'] ?? '');
@@ -37,7 +49,7 @@ function ah_lookup_match_type(string $text, array $types): array
 
 function ah_lookup_reg(string $reg): array
 {
-    $reg = strtoupper(preg_replace('/[^A-Za-z0-9-]/', '', $reg));
+    $reg = ah_reg_normalize($reg);
     $out = ['reg' => $reg, 'found' => false, 'manufacturer' => '', 'model' => '', 'serial' => '', 'year' => null, 'engine' => '', 'sources' => [], 'ai' => ah_lookup_gemini_key() !== ''];
     if (strlen($reg) < 3) return $out;
     $ck = 'ah_lk2_' . md5($reg . '|' . ($out['ai'] ? 1 : 0));
@@ -122,7 +134,10 @@ function ah_lookup_form_js(): string
     return '<div id="ahx-look" class="ahx-wide" hidden></div><style>#ahx-look{border:1px solid #9DB7DE;background:#F4F8FE;border-radius:12px;padding:12px 14px}#ahx-look h4{margin:0 0 6px;color:#0B2A5B}#ahx-look table{border-collapse:collapse;margin:6px 0}#ahx-look td{padding:3px 12px 3px 0}#ahx-look td:first-child{color:#55606F}#ahx-look .src{font-size:.85em;color:#55606F}#ahx-look .src a{color:#1E56AE}#ahx-look .btns{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}</style>'
         . '<script>(function(){var C=' . $cfg . ',f=document.querySelector(".ahx-form"),reg=f&&f.querySelector("input[name=reg]"),box=document.getElementById("ahx-look");if(!reg||!box)return;var last="",busy=false;'
         . 'function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;"}[c]})}'
-        . 'function run(force){var v=reg.value.trim().toUpperCase();if(v.length<4||busy||(!force&&v===last))return;last=v;busy=true;box.hidden=false;box.innerHTML="<p>🔍 Szukam danych samolotu "+esc(v)+" w internecie…</p>";'
+        . 'var P2=["SP","OK","OM","OE","HA","YR","LZ","LY","YL","ES","OH","OY","LN","SE","TF","EI","PH","OO","LX","HB","EC","CS","SX","TC","UR","EW","RA","9A","S5","E7","YU","4O","Z3","ZA","ER","VH","ZK","ZS","VT","JA"],P1=["D","F","G","I","C","B","M"];'
+        . 'function norm(x){x=x.toUpperCase().replace(/[^A-Z0-9-]/g,"");if(x.indexOf("-")<0&&x.length>=4){if(P2.indexOf(x.slice(0,2))>=0)return x.slice(0,2)+"-"+x.slice(2);if(P1.indexOf(x[0])>=0)return x[0]+"-"+x.slice(1)}return x}'
+        . 'reg.addEventListener("blur",function(){var n=norm(reg.value);if(n!==reg.value)reg.value=n});'
+        . 'function run(force){reg.value=norm(reg.value);var v=reg.value.trim();if(v.length<4||busy||(!force&&v===last))return;last=v;busy=true;box.hidden=false;box.innerHTML="<p>🔍 Szukam danych samolotu "+esc(v)+" w internecie…</p>";'
         . 'var b=new FormData();b.append("action","ah_lookup_reg");b.append("n",C.n);b.append("reg",v);fetch(C.ajax,{method:"POST",body:b,credentials:"same-origin"}).then(function(r){return r.json()}).then(function(j){busy=false;if(!j.success){box.innerHTML="<p>"+esc(j.data&&j.data.msg||"Nie udało się wyszukać.")+"</p>";return}var d=j.data;'
         . 'if(!d.found){box.innerHTML="<p>Nie znalazłem w internecie danych samolotu <b>"+esc(v)+"</b>. Wpisz je ręcznie."+(d.aiError?" <small style=\\"color:#B3261E\\">("+esc(d.aiError)+")</small>":"")+(d.ai?"":" <small>(wyszukiwanie Google wymaga klucza Gemini w ustawieniach AeroHangar)</small>")+"</p><p class=src>Sprawdź sam: <a href=\"https://www.flightradar24.com/data/aircraft/"+encodeURIComponent(v.toLowerCase())+"\" target=_blank rel=noopener>Flightradar24 ↗</a> · <a href=\"https://www.jetphotos.com/registration/"+encodeURIComponent(v)+"\" target=_blank rel=noopener>JetPhotos ↗</a></p>";return}'
         . 'var rows=[["Typ",(d.manufacturer+" "+d.model).trim()],["Typ w AeroHangar",d.typeName||"– nie dopasowano, wybierz z listy –"],["Numer seryjny",d.serial],["Rok produkcji",d.year],["Silnik",d.engine]].filter(function(r){return r[1]});'

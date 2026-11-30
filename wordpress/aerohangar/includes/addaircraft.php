@@ -85,7 +85,7 @@ function ah_add_aircraft_html(int $uid, string $page): string
 /** Checks the form; returns the aircraft fields or WP_Error. $aid = edited aircraft id ('' = new). */
 function ah_aircraft_fields(int $uid, array $in, string $aid)
 {
-    $reg = strtoupper(preg_replace('/\s+/', '', sanitize_text_field((string)($in['reg'] ?? ''))));
+    $reg = ah_reg_normalize(sanitize_text_field((string)($in['reg'] ?? '')));
     if (!preg_match('/^[A-Z0-9][A-Z0-9-]{1,11}$/', $reg)) return new WP_Error('reg', 'Wpisz rejestrację samolotu (np. SP-ABCD).');
     $s = ah_state_get($uid) ?? [];
     $list = array_filter((array)($s['aircraft'] ?? []), 'is_array');
