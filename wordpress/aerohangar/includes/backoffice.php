@@ -51,6 +51,16 @@ function ah_client_panel(int $uid): bool
     return false;
 }
 
+// The back office is only for administration: AeroHangar team capabilities count only for WordPress administrators
+// and editors (Redaktor). A pilot, mechanic or company account that was once given a team role does not get them.
+add_filter('user_has_cap', function ($all, $caps, $args, $user) {
+    if ((!empty($all['aerohangar_view']) || !empty($all['aerohangar_edit']) || !empty($all['aerohangar_admin']))
+        && $user instanceof WP_User && !array_intersect(['administrator', 'editor'], (array)$user->roles)) {
+        unset($all['aerohangar_view'], $all['aerohangar_edit'], $all['aerohangar_admin']);
+    }
+    return $all;
+}, 10, 4);
+
 // WordPress editors (Redaktor) belong to the AeroHangar team: they get the back office (capability aerohangar_view).
 add_action('init', function () {
     $r = get_role('editor');
