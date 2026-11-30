@@ -100,7 +100,8 @@ function ah_settings_view(): array
 {
     $s = ah_settings();
     $s['geminiSet'] = !empty($s['geminiKey']);
-    unset($s['geminiKey']);
+    $s['claudeSet'] = !empty($s['claudeKey']);
+    unset($s['geminiKey'], $s['claudeKey']);
     return $s;
 }
 

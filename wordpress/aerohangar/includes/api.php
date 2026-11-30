@@ -335,6 +335,16 @@ function ah_api_dispatch(): void
                         $new['geminiKey'] = $gk;
                     }
                 }
+                // Claude (Anthropic) API key – same rules
+                if (array_key_exists('claudeKey', $body ?? [])) {
+                    $ck = trim(preg_replace('/\s+/', '', (string)$body['claudeKey']), "\"' ");
+                    if (preg_match('/^(?:ANTHROPIC_API_KEY|key)\s*[:=]\s*(.+)$/i', $ck, $m)) $ck = trim($m[1], "\"' ");
+                    if ($ck === '-') $new['claudeKey'] = '';
+                    elseif ($ck !== '') {
+                        if (!preg_match('/^[\x21-\x7E]{20,300}$/', $ck)) ah_out(400, ['error' => 'Klucz Claude wygląda na niepoprawny – skopiuj go jeszcze raz z platform.claude.com.']);
+                        $new['claudeKey'] = $ck;
+                    }
+                }
                 ah_store_update('settings', function (&$d) use ($new) { $d = array_merge($d, $new); });
                 // Public part read by the apps (no e-mail addresses there)
                 ah_write_app_config();

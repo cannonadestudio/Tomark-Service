@@ -23,6 +23,46 @@ function ah_reg_normalize(string $reg): string
     return $r;
 }
 
+function ah_lookup_claude_key(): string
+{
+    return trim((string)(ah_settings()['claudeKey'] ?? ''));
+}
+
+/** Search through Claude (Anthropic API, web search tool). Returns [json-array|null, sources, error]. */
+function ah_lookup_claude(string $key, string $prompt): array
+{
+    $r = wp_remote_post('https://api.anthropic.com/v1/messages', [
+        'timeout' => 60,
+        'headers' => ['content-type' => 'application/json', 'x-api-key' => $key, 'anthropic-version' => '2023-06-01'],
+        'body' => wp_json_encode([
+            'model' => (string)(ah_settings()['claudeModel'] ?? '') ?: 'claude-haiku-5-5',
+            'max_tokens' => 1024,
+            'messages' => [['role' => 'user', 'content' => $prompt]],
+            'tools' => [['type' => 'web_search_20250305', 'name' => 'web_search', 'max_uses' => 4]],
+        ]),
+    ]);
+    if (is_wp_error($r)) return [null, [], 'Brak połączenia z Claude: ' . $r->get_error_message()];
+    $code = (int)wp_remote_retrieve_response_code($r);
+    $j = json_decode(wp_remote_retrieve_body($r), true);
+    if ($code !== 200) return [null, [], 'Claude ' . $code . ': ' . mb_substr((string)($j['error']['message'] ?? 'błąd'), 0, 200)];
+    $text = '';
+    $src = [];
+    foreach ((array)($j['content'] ?? []) as $b) {
+        if (($b['type'] ?? '') === 'text') {
+            $text .= (string)($b['text'] ?? '');
+            foreach ((array)($b['citations'] ?? []) as $c) if (!empty($c['url'])) $src[$c['url']] = (string)($c['title'] ?? $c['url']);
+        }
+        if (($b['type'] ?? '') === 'web_search_tool_result' && is_array($b['content'] ?? null) && !isset($b['content']['type'])) {
+            foreach ($b['content'] as $res) if (!empty($res['url']) && count($src) < 8) $src[$res['url']] = $src[$res['url']] ?? (string)($res['title'] ?? $res['url']);
+        }
+    }
+    $g = null;
+    if (preg_match('/\{[^{}]*"found"[^{}]*\}/s', $text, $m)) $g = json_decode($m[0], true);
+    $sources = [];
+    foreach ($src as $u => $t) $sources[] = ['title' => $t, 'url' => $u];
+    return [is_array($g) ? $g : null, array_slice($sources, 0, 6), is_array($g) ? '' : 'Claude odpowiedział bez danych w formacie JSON.'];
+}
+
 function ah_lookup_gemini_key(): string
 {
     $k = (string)(ah_settings()['geminiKey'] ?? '');
@@ -50,7 +90,7 @@ function ah_lookup_match_type(string $text, array $types): array
 function ah_lookup_reg(string $reg): array
 {
     $reg = ah_reg_normalize($reg);
-    $out = ['reg' => $reg, 'found' => false, 'manufacturer' => '', 'model' => '', 'serial' => '', 'year' => null, 'engine' => '', 'sources' => [], 'ai' => ah_lookup_gemini_key() !== ''];
+    $out = ['reg' => $reg, 'found' => false, 'manufacturer' => '', 'model' => '', 'serial' => '', 'year' => null, 'engine' => '', 'sources' => [], 'ai' => ah_lookup_gemini_key() !== '' || ah_lookup_claude_key() !== ''];
     if (strlen($reg) < 3) return $out;
     $ck = 'ah_lk2_' . md5($reg . '|' . ($out['ai'] ? 1 : 0));
     $c = get_transient($ck);
@@ -69,8 +109,27 @@ function ah_lookup_reg(string $reg): array
         }
     }
 
-    // 2) Google search through Gemini (when a key is set)
-    $key = ah_lookup_gemini_key();
+    // 2) Claude (Anthropic) web search – when a Claude key is set; otherwise Google search through Gemini
+    $ckey = ah_lookup_claude_key();
+    $key = $ckey !== '' ? '' : ah_lookup_gemini_key();
+    if ($ckey !== '') {
+        $prompt = "Wyszukaj w internecie publiczne informacje o statku powietrznym o znakach rejestracyjnych $reg. "
+            . "Sprawdź strony Flightradar24 (flightradar24.com/data/aircraft/" . strtolower($reg) . ") i JetPhotos (jetphotos.com/registration/$reg – opisy zdjęć podają typ i numer seryjny), "
+            . "potem rejestry lotnicze, strony aeroklubów, szkół, producentów i ogłoszenia sprzedaży. Podaj tylko fakty potwierdzone w źródłach; czego nie jesteś pewien – zostaw puste. Nie podawaj danych właściciela. "
+            . 'Na końcu odpowiedzi podaj jeden obiekt JSON: {"found":true/false,"manufacturer":"","model":"","serial":"","year":null,"engine":""}';
+        [$g, $srcs, $err] = ah_lookup_claude($ckey, $prompt);
+        if ($err !== '') $out['aiError'] = $err;
+        if (is_array($g) && filter_var($g['found'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+            foreach (['manufacturer', 'model', 'serial', 'engine'] as $f) {
+                $v = trim(sanitize_text_field((string)($g[$f] ?? '')));
+                if ($v !== '' && ($out[$f] === '' || $f !== 'model' || !$out['found'])) $out[$f] = mb_substr($v, 0, 80);
+            }
+            $y = (int)($g['year'] ?? 0);
+            if ($y >= 1900 && $y <= (int)gmdate('Y')) $out['year'] = $y;
+            $out['found'] = $out['found'] || $out['model'] !== '' || $out['serial'] !== '';
+        }
+        foreach ($srcs as $s1) if (count($out['sources']) < 6) $out['sources'][] = $s1;
+    }
     if ($key !== '') {
         $prompt = "Wyszukaj w internecie publiczne informacje o statku powietrznym o znakach rejestracyjnych $reg. "
             . "Sprawdź w pierwszej kolejności strony Flightradar24 (flightradar24.com/data/aircraft/" . strtolower($reg) . ") i JetPhotos "
@@ -139,7 +198,7 @@ function ah_lookup_form_js(): string
         . 'reg.addEventListener("blur",function(){var n=norm(reg.value);if(n!==reg.value)reg.value=n});'
         . 'function run(force){reg.value=norm(reg.value);var v=reg.value.trim();if(v.length<4||busy||(!force&&v===last))return;last=v;busy=true;box.hidden=false;box.innerHTML="<p>🔍 Szukam danych samolotu "+esc(v)+" w internecie…</p>";'
         . 'var b=new FormData();b.append("action","ah_lookup_reg");b.append("n",C.n);b.append("reg",v);fetch(C.ajax,{method:"POST",body:b,credentials:"same-origin"}).then(function(r){return r.json()}).then(function(j){busy=false;if(!j.success){box.innerHTML="<p>"+esc(j.data&&j.data.msg||"Nie udało się wyszukać.")+"</p>";return}var d=j.data;'
-        . 'if(!d.found){box.innerHTML="<p>Nie znalazłem w internecie danych samolotu <b>"+esc(v)+"</b>. Wpisz je ręcznie."+(d.aiError?" <small style=\\"color:#B3261E\\">("+esc(d.aiError)+")</small>":"")+(d.ai?"":" <small>(wyszukiwanie Google wymaga klucza Gemini w ustawieniach AeroHangar)</small>")+"</p><p class=src>Sprawdź sam: <a href=\"https://www.flightradar24.com/data/aircraft/"+encodeURIComponent(v.toLowerCase())+"\" target=_blank rel=noopener>Flightradar24 ↗</a> · <a href=\"https://www.jetphotos.com/registration/"+encodeURIComponent(v)+"\" target=_blank rel=noopener>JetPhotos ↗</a></p>";return}'
+        . 'if(!d.found){box.innerHTML="<p>Nie znalazłem w internecie danych samolotu <b>"+esc(v)+"</b>. Wpisz je ręcznie."+(d.aiError?" <small style=\\"color:#B3261E\\">("+esc(d.aiError)+")</small>":"")+(d.ai?"":" <small>(wyszukiwanie w internecie wymaga klucza Claude albo Gemini w ustawieniach AeroHangar)</small>")+"</p><p class=src>Sprawdź sam: <a href=\"https://www.flightradar24.com/data/aircraft/"+encodeURIComponent(v.toLowerCase())+"\" target=_blank rel=noopener>Flightradar24 ↗</a> · <a href=\"https://www.jetphotos.com/registration/"+encodeURIComponent(v)+"\" target=_blank rel=noopener>JetPhotos ↗</a></p>";return}'
         . 'var rows=[["Typ",(d.manufacturer+" "+d.model).trim()],["Typ w AeroHangar",d.typeName||"– nie dopasowano, wybierz z listy –"],["Numer seryjny",d.serial],["Rok produkcji",d.year],["Silnik",d.engine]].filter(function(r){return r[1]});'
         . 'box.innerHTML="<h4>Propozycja danych dla "+esc(v)+"</h4><table>"+rows.map(function(r){return"<tr><td>"+esc(r[0])+"</td><td><b>"+esc(r[1])+"</b></td></tr>"}).join("")+"</table>"+(d.sources.length?"<div class=src>Źródła: "+d.sources.map(function(s){return"<a href=\\""+esc(s.url)+"\\" target=_blank rel=noopener>"+esc(s.title)+"</a>"}).join(" · ")+"</div>":"")+"<p class=src>Sprawdź dane – wyszukiwarka może się pomylić. Zobacz sam: <a href=\"https://www.flightradar24.com/data/aircraft/"+encodeURIComponent(v.toLowerCase())+"\" target=_blank rel=noopener>Flightradar24 ↗</a> · <a href=\"https://www.jetphotos.com/registration/"+encodeURIComponent(v)+"\" target=_blank rel=noopener>JetPhotos ↗</a></p><div class=btns><button type=button class=cna-btn data-a=ok style=\\"border:0;cursor:pointer\\">Zastosuj</button><button type=button data-a=no style=\\"background:#fff;border:1px solid #B8C3D3;border-radius:999px;padding:8px 14px;cursor:pointer\\">Odrzuć</button></div>";'
         . 'box.querySelector("[data-a=ok]").onclick=function(){function set(n,val){var e=f.querySelector("[name="+n+"]");if(e&&val!==null&&val!==""&&val!==undefined)e.value=val}if(d.typeId)set("type",d.typeId);set("serial",d.serial);set("year",d.year);box.innerHTML="<p>✓ Dane wstawione do formularza – sprawdź i zapisz.</p>"};box.querySelector("[data-a=no]").onclick=function(){box.hidden=true}})'
