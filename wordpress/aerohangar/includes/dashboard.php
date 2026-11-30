@@ -396,18 +396,19 @@ function ah_dashboard_html(int $uid, string $page): string
     $list = is_array($s) ? array_values(array_filter((array)($s['aircraft'] ?? []), 'is_array')) : [];
     $h = '';
     if (!$list) {
-        return '<div class="ahp-card"><h3>Karta samolotu</h3><p>Brak danych z aplikacji. Połącz aplikację AeroHangar kluczem konta (ikona konta u góry → Konto Cannonade → Połącz) – po pierwszej synchronizacji Twoje samoloty, terminy przeglądów i biuletyny pojawią się tutaj.</p></div>' . ah_sponsor_html();
+        return '<div class="ahp-card"><h3>Karta samolotu</h3><p>Nie masz jeszcze samolotu na koncie. Dodaj go tutaj albo w aplikacji AeroHangar (połącz ją kontem: ikona konta u góry → Konto → Zaloguj) – terminy przeglądów i biuletyny pojawią się tutaj.</p>'
+            . '<p><a class="cna-btn" href="' . esc_url(add_query_arg('ah', 'add', $page)) . '">+ Dodaj samolot</a></p></div>' . ah_sponsor_html();
     }
     $cat = ah_mx_catalog($s);
     $sel = sanitize_text_field((string)($_GET['ac'] ?? ($s['selectedId'] ?? '')));
     $a = $list[0];
     foreach ($list as $x) if (($x['id'] ?? '') === $sel) $a = $x;
 
-    if (count($list) > 1) {
-        $h .= '<nav class="ahd-ac">';
-        foreach ($list as $x) $h .= '<a class="' . (($x['id'] ?? '') === ($a['id'] ?? '') ? 'on' : '') . '" href="' . esc_url(add_query_arg(['ah' => 'card', 'ac' => $x['id'] ?? ''], $page)) . '">' . esc_html($x['registration'] ?? '?') . '</a>';
-        $h .= '</nav>';
-    }
+    if (($_GET['ahadd'] ?? '') === 'ok') $h .= '<p class="ok" style="margin:0 0 10px"><b>Samolot dodany.</b> Aplikacja AeroHangar dostanie go przy najbliższej synchronizacji.</p>';
+    $h .= '<nav class="ahd-ac">';
+    foreach ($list as $x) $h .= '<a class="' . (($x['id'] ?? '') === ($a['id'] ?? '') ? 'on' : '') . '" href="' . esc_url(add_query_arg(['ah' => 'card', 'ac' => $x['id'] ?? ''], $page)) . '">' . esc_html($x['registration'] ?? '?') . '</a>';
+    $h .= '<a class="ahd-add" href="' . esc_url(add_query_arg('ah', 'add', $page)) . '" style="border:1px dashed #1E56AE;background:#fff;color:#1E56AE">+ Dodaj samolot</a>';
+    $h .= '</nav>';
 
     $type = $cat['types'][$a['typeId'] ?? ''] ?? null;
     $eng = ah_mx_engine($a, $type, $cat['engines']);

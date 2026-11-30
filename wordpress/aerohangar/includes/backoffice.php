@@ -170,6 +170,13 @@ function ah_state_apply(array &$s, array $op): void
                 $s['bulletinStatus'][] = $row;
             }
             break;
+        case 'aircraft_add':
+            $ac = (array)($op['aircraft'] ?? []);
+            if (($ac['id'] ?? '') === '' || in_array($ac['id'], array_column((array)($s['aircraft'] ?? []), 'id'), true)) break;
+            $s['aircraft'] = array_values((array)($s['aircraft'] ?? []));
+            $s['aircraft'][] = $ac;
+            if (empty($s['selectedId'])) $s['selectedId'] = $ac['id'];
+            break;
         case 'protocol_save':
         case 'protocol_delete':
         case 'protocol_finish':
@@ -183,9 +190,11 @@ function ah_state_apply(array &$s, array $op): void
 function ah_state_web_change(int $uid, array $op): void
 {
     $s = ah_state_get($uid);
+    $adding = ($op['op'] ?? '') === 'aircraft_add';
+    if ($s === null && $adding) $s = ['aircraft' => []];   // first aircraft added in the browser, before the app
     if ($s === null) ah_out(404, ['error' => 'no app data on this account yet']);
     $ids = array_column((array)($s['aircraft'] ?? []), 'id');
-    if (!in_array($op['aircraftId'] ?? '', $ids, true)) ah_out(404, ['error' => 'no such aircraft']);
+    if (!$adding && !in_array($op['aircraftId'] ?? '', $ids, true)) ah_out(404, ['error' => 'no such aircraft']);
     ah_state_apply($s, $op);
     update_user_meta($uid, 'aerohangar_state', wp_slash(wp_json_encode($s, JSON_UNESCAPED_UNICODE)));
     update_user_meta($uid, 'aerohangar_state_time', time());

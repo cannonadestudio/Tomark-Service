@@ -217,7 +217,7 @@ function ah_portal_html(): string
     if ($cid && in_array('stats', $caps, true)) $tabs['stats'] = 'Statystyki';
     // the data base (bulletins, types, contacts…) right on this page, without wp-admin
     if (ah_backoffice_allowed($uid)) $tabs['panel'] = 'Baza AeroHangar';
-    $all = $tabs + $set;
+    $all = $tabs + $set + ['add' => 'Dodaj samolot'];
     $tab = isset($all[$_GET['ah'] ?? '']) ? $_GET['ah'] : (ah_has_access($uid) ? 'card' : 'start');
     $link = fn($t) => esc_url(add_query_arg('ah', $t, $page));
 
@@ -240,6 +240,11 @@ function ah_portal_html(): string
 
         case 'check':
             $h .= ah_checklist_html($uid, $page);
+            break;
+
+        case 'add':
+            if ($perm['blocked']) { $h .= '<p class="bad"><b>Konto zablokowane przez administratora.</b></p>'; break; }
+            $h .= ah_add_aircraft_html($uid, $page);
             break;
 
         case 'panel':
