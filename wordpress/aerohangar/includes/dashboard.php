@@ -397,7 +397,7 @@ function ah_dashboard_html(int $uid, string $page): string
     $h = '';
     if (!$list) {
         return '<div class="ahp-card"><h3>Karta samolotu</h3><p>Nie masz jeszcze samolotu na koncie. Dodaj go tutaj albo w aplikacji AeroHangar (połącz ją kontem: ikona konta u góry → Konto → Zaloguj) – terminy przeglądów i biuletyny pojawią się tutaj.</p>'
-            . '<p><a class="cna-btn" href="' . esc_url(add_query_arg('ah', 'add', $page)) . '">+ Dodaj samolot</a></p></div>' . ah_sponsor_html();
+            . '<p><a class="cna-btn" href="' . esc_url(add_query_arg('ah', 'add', $page)) . '">+ Dodaj samolot</a></p></div>';
     }
     $cat = ah_mx_catalog($s);
     $sel = sanitize_text_field((string)($_GET['ac'] ?? ($s['selectedId'] ?? '')));
@@ -451,7 +451,7 @@ function ah_dashboard_html(int $uid, string $page): string
         $h .= '<div class="ahp-card"><span class="ahd-lbl">Do kolejnego przeglądu</span><p>Brak danych do wyliczenia – wpisz w aplikacji, kiedy przeglądy były wykonane ostatnio.</p></div>';
     }
 
-    $h .= ah_sponsor_html();
+    $h .= ah_ac_info_html($uid, $a, $type, $eng, $page);
 
     // Items due soon / overdue (hours or calendar)
     $att = array_values(array_filter($due, fn($d) => in_array($d['status'], ['OVERDUE', 'DUE', 'SOON'], true)));
@@ -502,7 +502,7 @@ function ah_dashboard_css(): string
 .ahd-next summary>div{flex:1}.ahd-lbl{display:block;color:var(--b);font-weight:700;font-size:.9em}.ahd-num{font-size:2em;font-weight:800;line-height:1.1}.ahd-num small{font-size:.5em}.ahd-num-over{font-size:1.3em}
 .ahd-chev{transition:transform .2s;color:#55606F}.ahd-next[open] .ahd-chev{transform:rotate(180deg)}.ahd-next-body{padding:0 16px 12px}.ahd-next-body ul{margin:6px 0 6px 18px}
 .ahd-st{color:#fff;border-radius:999px;padding:3px 10px;font-size:.8em;font-weight:700;white-space:nowrap}
-.ahd-ad{position:relative;margin:12px 0 22px;border-radius:14px;overflow:visible}.ahd-ad-slide{display:none;border-radius:14px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.12);background:#fff}.ahd-ad-slide.on{display:block;animation:ahf .6s}
+.ahd-ad{position:relative;margin:12px 0 22px;border-radius:14px;overflow:visible}.ahp-titlebar{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:10px}.ahp-titlebar .ahp-title{font-size:clamp(1.25rem,2.2vw,1.75rem)!important;line-height:1.2!important;margin:0!important;flex:0 1 auto}.ahp-titlebar .ahd-ad{flex:1 1 320px;max-width:560px;margin:0 0 14px auto}.ahp-titlebar .ahd-ad img{max-height:110px;object-fit:cover}.ahp-adhold .ahd-ad{margin:0 0 18px}.ahd-ad-slide{display:none;border-radius:14px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.12);background:#fff}.ahd-ad-slide.on{display:block;animation:ahf .6s}
 .ahd-ad img{display:block;width:100%;height:auto}.ahd-ad-text{display:block;padding:14px}.ahd-ad-label{position:absolute;right:16px;bottom:-14px;background:var(--n);color:#fff;font-size:9px;font-weight:700;padding:1px 6px;border-radius:0 0 5px 5px;letter-spacing:.5px}
 @keyframes ahf{from{opacity:0}to{opacity:1}}
 .ahd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}.ahd-grid .ahp-card{margin:0;background:#fff}

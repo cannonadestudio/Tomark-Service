@@ -55,7 +55,8 @@ function ah_add_aircraft_html(int $uid, string $page): string
     }
     $f = fn($label, $input) => '<label class="ahx-f"><span>' . $label . '</span>' . $input . '</label>';
     $hours = isset($ed['hours']) ? rtrim(rtrim(number_format((float)$ed['hours'], 1, '.', ''), '0'), '.') : '';
-    $h .= '<form method="post" class="ahx-form">'
+    $pid = $ed ? ah_ac_photo_id($uid, (string)$ed['id']) : 0;
+    $h .= '<form method="post" class="ahx-form" enctype="multipart/form-data">'
         . '<style>.ahx-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px 16px}.ahx-f{display:flex;flex-direction:column;gap:4px;margin:0!important;font-weight:400!important}.ahx-f span{font-weight:700;color:#0B2A5B;font-size:.92em}.ahx-f input,.ahx-f select{width:100%!important;padding:9px 11px!important;border:1px solid #B8C3D3!important;border-radius:10px!important;font-size:1em}.ahx-wide{grid-column:1/-1}.ahx-reg{text-transform:uppercase;font-weight:700;letter-spacing:.04em}</style>'
         . $f('Rejestracja *', '<input class="ahx-reg" name="reg" required maxlength="12" placeholder="np. SP-ABCD" autocomplete="off" value="' . $v('registration') . '">')
         . $f('Typ samolotu *', '<select name="type" required>' . $opt . '</select>')
@@ -63,6 +64,10 @@ function ah_add_aircraft_html(int $uid, string $page): string
         . $f('S/N silnika', '<input name="engineSerial" maxlength="40" value="' . $v('engineSerial') . '">')
         . $f('Rok produkcji', '<input name="year" type="number" min="1900" max="' . (int)gmdate('Y') . '" value="' . $v('yearBuilt') . '">')
         . $f('Nalot (h)', '<input name="hours" type="number" min="0" max="100000" step="0.1" inputmode="decimal" placeholder="0" value="' . esc_attr($hours) . '">')
+        . $f('Zdjęcie samolotu (JPG/PNG, do 8 MB)', ($pid ? '<img src="' . esc_url((string)wp_get_attachment_image_url($pid, 'medium')) . '" alt="" style="max-width:180px;border-radius:8px;margin-bottom:4px">' : '')
+            . '<input name="photo" type="file" accept="image/jpeg,image/png,image/webp">'
+            . ($pid ? '<label style="font-weight:400;display:flex;gap:6px;align-items:center;margin-top:4px"><input type="checkbox" name="photo_remove" value="1" style="width:auto!important"> usuń zdjęcie</label>' : '')
+            . '<small class="muted">Bez własnego zdjęcia pokażemy publiczne zdjęcie tej rejestracji z Planespotters.net (jeśli jest).</small>')
         . '<div class="ahx-wide"><p class="muted" style="margin:0 0 8px">Typu nie ma na liście? Dodaj własny typ w aplikacji AeroHangar (Samolot → Typ → Własny typ) – po synchronizacji pojawi się tutaj.'
         . ' Zmiany trafią do aplikacji przy najbliższej synchronizacji telefonu.</p>'
         . wp_nonce_field('ah_add_aircraft', 'ah_add_nonce', true, false)
@@ -130,6 +135,11 @@ add_action('template_redirect', function () {
     $in = wp_unslash($_POST);
     $aid = sanitize_text_field((string)($in['aid'] ?? ''));
     $r = $aid !== '' ? ah_edit_aircraft($uid, $aid, $in) : ah_add_aircraft($uid, $in);
+    if (!is_wp_error($r)) {
+        if (!empty($in['photo_remove'])) ah_ac_photo_remove($uid, (string)$r);
+        $p = ah_ac_photo_save($uid, (string)$r);
+        if (is_wp_error($p)) { $aid = (string)$r; $r = $p; }
+    }
     $back = function_exists('ah_login_page_url') ? ah_login_page_url() : home_url('/');
     $back = is_wp_error($r)
         ? add_query_arg(array_filter(['ah' => 'add', 'edit' => $aid, 'ahadd' => 'err', 'ahmsg' => rawurlencode($r->get_error_message())]), $back)

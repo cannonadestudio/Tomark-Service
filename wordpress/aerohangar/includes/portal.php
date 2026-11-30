@@ -223,6 +223,8 @@ function ah_portal_html(): string
     $link = fn($t) => esc_url(add_query_arg('ah', $t, $page));
 
     $h = '<div class="ahp"><div class="ahp-top"><span>✈ <b>AeroHangar</b> · ' . esc_html($u->display_name) . ($perm['plan'] ? ' · ' . esc_html(ah_plans()[$perm['plan']] ?? $perm['plan']) : '') . '</span><span class="sp"></span>';
+    // the ad goes up, next to the page title (which gets smaller) – see the script at the end
+    $h .= '<div class="ahp-adhold">' . ah_sponsor_html() . '</div>';
     $h .= '<a href="' . esc_url(wp_logout_url($page)) . '">Wyloguj</a></div>';
     if ($msg) $h .= '<p class="ok"><b>' . esc_html($msg) . '</b></p>';
     $h .= '<div class="ahp-nav"><nav class="ahp-tabs">';
@@ -343,6 +345,8 @@ function ah_portal_html(): string
             break;
     }
     // wide page: the panel breaks out of the theme's narrow text column and stays centred on the screen
+    // page title + ad in one row; the title smaller
+    $h .= '<script>(function(){var hold=document.querySelector(".ahp-adhold"),ap=document.querySelector(".ahp");if(!hold||!ap)return;var ad=hold.querySelector(".ahd-ad");var t=null,c=ap.parentElement;while(c&&c!==document.body&&!t){t=c.querySelector("h1");if(t&&(t.compareDocumentPosition(ap)&Node.DOCUMENT_POSITION_FOLLOWING)===0)t=null;c=c.parentElement}if(!t){return}var bar=document.createElement("div");bar.className="ahp-titlebar";t.parentNode.insertBefore(bar,t);bar.appendChild(t);t.classList.add("ahp-title");if(ad){bar.appendChild(ad)}hold.remove()})();</script>';
     $h .= '<script>(function(){var el=document.currentScript.parentNode;function S(k,v){el.style.setProperty(k,v,"important")}function box(){var f=null;for(var p=el.parentElement;p&&p!==document.body;p=p.parentElement){var c=getComputedStyle(p).backgroundColor,r=p.getBoundingClientRect();if(c&&c!=="transparent"&&!/rgba\([^)]*,\s*0\)$/.test(c)&&r.width<document.documentElement.clientWidth-8)f=p}return f}function fit(){S("margin-left","0px");S("margin-right","0px");S("max-width","none");S("width","auto");var vw=document.documentElement.clientWidth,bx=box(),L,w;if(bx){var b=bx.getBoundingClientRect(),cs=getComputedStyle(bx),pl=Math.min(48,parseFloat(cs.paddingLeft)||0),pr=Math.min(48,parseFloat(cs.paddingRight)||0);L=b.left+pl;w=b.width-pl-pr}else{w=Math.min(1440,vw-32);L=(vw-w)/2}S("width",Math.round(w)+"px");var r=el.getBoundingClientRect();S("margin-left",Math.round(L-r.left)+"px")}fit();addEventListener("resize",fit);addEventListener("load",fit)})();</script>';
     return $css . $h . '</div>';
 }
