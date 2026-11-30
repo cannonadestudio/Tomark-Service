@@ -208,6 +208,8 @@ function ah_state_apply(array &$s, array $op): void
         case 'items_edit':
             ah_chk_apply($s, $op);
             break;
+        default:
+            if (function_exists('ah_app_state_op')) ah_app_state_op($s, $op);   // Serwis / Biuletyny / Instrukcja (apptabs.php)
     }
 }
 

@@ -218,7 +218,10 @@ function ah_portal_html(): string
     // the data base (bulletins, types, contacts…) right on this page, without wp-admin
     $tabs['cat'] = 'Katalog';   // bulletins, types, notices, contacts – read only, for everyone
     if (ah_backoffice_allowed($uid)) $tabs['panel'] = 'Baza AeroHangar';
-    $all = $tabs + $set + ['add' => 'Dodaj samolot'];
+    // the app's bottom bar: Karta · Instrukcja · Serwis · Biuletyny · Kontakty (Checklista opens from Serwis)
+    $bar = ['card' => 'Karta', 'man' => 'Instrukcja', 'svc' => 'Serwis', 'bul' => 'Biuletyny', 'cat' => 'Kontakty', 'check' => 'Checklista'];
+    $all = $tabs + $bar + $set + ['add' => 'Dodaj samolot'];
+    foreach (array_keys($bar) as $k) unset($tabs[$k]);   // not repeated in the top row
     $tab = isset($all[$_GET['ah'] ?? '']) ? $_GET['ah'] : (ah_has_access($uid) ? 'card' : 'start');
     $link = fn($t) => esc_url(add_query_arg('ah', $t, $page));
 
@@ -227,7 +230,7 @@ function ah_portal_html(): string
     $h .= '<div class="ahp-adhold">' . ah_sponsor_html() . '</div>';
     $h .= '<a href="' . esc_url(wp_logout_url($page)) . '">Wyloguj</a></div>';
     if ($msg) $h .= '<p class="ok"><b>' . esc_html($msg) . '</b></p>';
-    $h .= '<div class="ahp-nav"><nav class="ahp-tabs">';
+    $h .= ah_app_css() . '<div class="ahp-nav"><nav class="ahp-tabs">';
     foreach ($tabs as $k => $v) $h .= '<a class="' . ($k === $tab ? 'on' : '') . '" href="' . $link($k) . '">' . esc_html($v) . '</a>';
     $h .= '</nav><details class="ahp-set' . (isset($set[$tab]) ? ' on' : '') . '"><summary>⚙ USTAWIENIA</summary><div class="menu">';
     foreach ($set as $k => $v) $h .= '<a class="' . ($k === $tab ? 'on' : '') . '" href="' . $link($k) . '">' . esc_html($v) . '</a>';
@@ -247,6 +250,18 @@ function ah_portal_html(): string
 
         case 'cat':
             $h .= ah_catalog_html($page);
+            break;
+
+        case 'man':
+            $h .= ah_tab_manual($uid, $page);
+            break;
+
+        case 'svc':
+            $h .= ah_tab_service($uid, $page);
+            break;
+
+        case 'bul':
+            $h .= ah_tab_bulletins($uid, $page);
             break;
 
         case 'add':
@@ -345,6 +360,7 @@ function ah_portal_html(): string
             break;
     }
     // wide page: the panel breaks out of the theme's narrow text column and stays centred on the screen
+    if (!in_array($tab, ['start', 'key'], true) || ah_has_access($uid)) $h .= ah_app_bar($uid, $tab, $page);
     // page title + ad in one row; the title smaller
     $h .= '<script>(function(){var hold=document.querySelector(".ahp-adhold"),ap=document.querySelector(".ahp");if(!hold||!ap)return;var ad=hold.querySelector(".ahd-ad");var t=null,c=ap.parentElement;while(c&&c!==document.body&&!t){t=c.querySelector("h1");if(t&&(t.compareDocumentPosition(ap)&Node.DOCUMENT_POSITION_FOLLOWING)===0)t=null;c=c.parentElement}if(!t){return}var bar=document.createElement("div");bar.className="ahp-titlebar";t.parentNode.insertBefore(bar,t);bar.appendChild(t);t.classList.add("ahp-title");if(ad){bar.appendChild(ad)}hold.remove()})();</script>';
     $h .= '<script>(function(){var el=document.currentScript.parentNode;function S(k,v){el.style.setProperty(k,v,"important")}function box(){var f=null;for(var p=el.parentElement;p&&p!==document.body;p=p.parentElement){var c=getComputedStyle(p).backgroundColor,r=p.getBoundingClientRect();if(c&&c!=="transparent"&&!/rgba\([^)]*,\s*0\)$/.test(c)&&r.width<document.documentElement.clientWidth-8)f=p}return f}function fit(){S("margin-left","0px");S("margin-right","0px");S("max-width","none");S("width","auto");var vw=document.documentElement.clientWidth,bx=box(),L,w;if(bx){var b=bx.getBoundingClientRect(),cs=getComputedStyle(bx),pl=Math.min(48,parseFloat(cs.paddingLeft)||0),pr=Math.min(48,parseFloat(cs.paddingRight)||0);L=b.left+pl;w=b.width-pl-pr}else{w=Math.min(1440,vw-32);L=(vw-w)/2}S("width",Math.round(w)+"px");var r=el.getBoundingClientRect();S("margin-left",Math.round(L-r.left)+"px")}fit();addEventListener("resize",fit);addEventListener("load",fit)})();</script>';
