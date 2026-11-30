@@ -325,6 +325,15 @@ function ah_api_dispatch(): void
                     if ($lp !== '' && !preg_match('/^[A-Za-z][\w]*(\.[A-Za-z][\w]*)+$/', $lp)) ah_out(400, ['error' => 'Pilot Logbook: podaj link z Google Play albo identyfikator, np. com.firma.aplikacja']);
                     $new['logbookPackage'] = $lp;
                 }
+                // Gemini key for the registration lookup: kept only when a new one is typed; '-' removes it
+                if (array_key_exists('geminiKey', $body ?? [])) {
+                    $gk = trim((string)$body['geminiKey']);
+                    if ($gk === '-') $new['geminiKey'] = '';
+                    elseif ($gk !== '') {
+                        if (!preg_match('/^[A-Za-z0-9_\-]{20,80}$/', $gk)) ah_out(400, ['error' => 'Klucz Gemini wygląda na niepoprawny.']);
+                        $new['geminiKey'] = $gk;
+                    }
+                }
                 ah_store_update('settings', function (&$d) use ($new) { $d = array_merge($d, $new); });
                 // Public part read by the apps (no e-mail addresses there)
                 ah_write_app_config();
@@ -332,9 +341,9 @@ function ah_api_dispatch(): void
             }
             if (($_GET['test'] ?? '') === '1' && $u['role'] === 'admin') {
                 $to = ah_settings()['notifyEmail'];
-                ah_out(200, ['settings' => ah_settings(), 'test' => $to ? ah_mail($to, 'AeroHangar – test poczty', "Poczta z serwera działa.\n") : false]);
+                ah_out(200, ['settings' => ah_settings_view(), 'test' => $to ? ah_mail($to, 'AeroHangar – test poczty', "Poczta z serwera działa.\n") : false]);
             }
-            ah_out(200, ['settings' => ah_settings()]);
+            ah_out(200, ['settings' => ah_settings_view()]);
     
         // ------------------------------------------------------------ panel: statistics and submissions
     

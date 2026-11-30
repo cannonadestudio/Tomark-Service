@@ -95,6 +95,15 @@ function ah_settings(): array
     return ah_store_read('settings') + ['notifyEmail' => '', 'mailFrom' => '', 'logbookPackage' => ''];
 }
 
+/** Settings for the panel: the Gemini key is never sent back, only whether it is set. */
+function ah_settings_view(): array
+{
+    $s = ah_settings();
+    $s['geminiSet'] = !empty($s['geminiKey']);
+    unset($s['geminiKey']);
+    return $s;
+}
+
 function ah_cron_key(): string
 {
     $k = get_option('aerohangar_cron_key');

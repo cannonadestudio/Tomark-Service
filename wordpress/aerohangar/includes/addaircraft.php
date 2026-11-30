@@ -76,6 +76,7 @@ function ah_add_aircraft_html(int $uid, string $page): string
         . ($ed ? '<input type="hidden" name="aid" value="' . $v('id') . '">' : '')
         . '<button type="submit" class="cna-btn" name="ah_add_aircraft" value="1" style="border:0;cursor:pointer">' . ($ed ? 'Zapisz zmiany' : 'Dodaj samolot') . '</button> '
         . '<a href="' . esc_url(add_query_arg($ed ? ['ah' => 'card', 'ac' => $ed['id']] : ['ah' => 'card'], $page)) . '" style="margin-left:10px">Anuluj</a></div>'
+        . ah_lookup_form_js()
         . '</form>';
     if (!$ed && $lim !== null) $h .= '<p class="muted" style="margin-top:10px">Samoloty na koncie: ' . $n . ' z ' . $lim . '.</p>';
     return $h . '</div>';
