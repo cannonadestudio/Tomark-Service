@@ -128,6 +128,13 @@ function ah_catalog_html(string $page): string
 .ahk-ic:hover{background:#1E56AE;color:#fff!important}
 .ahk-tag{display:inline-block;padding:0 7px;border-radius:999px;background:#E6EEF8;color:#0B2A5B;font-size:.75em;font-weight:700;margin-right:4px}
 .ahk-tag.k{background:#1E56AE;color:#fff}.ahk-tag.imp{background:#C62828;color:#fff}
+.ahk-x{display:block;padding:0}.ahk-x>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:7px 10px;cursor:pointer}.ahk-x>summary::-webkit-details-marker{display:none}
+.ahk-more{color:#8A94A3;font-size:.8em;transition:transform .15s}.ahk-x[open]{grid-column:1/-1;border-color:#1E56AE;box-shadow:0 6px 20px rgba(11,42,91,.12)}.ahk-x[open] .ahk-more{transform:rotate(180deg)}
+.ahk-xin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:14px;padding:4px 12px 12px;border-top:1px solid #EEF1F5}
+.ahk-xdata table{width:100%;border-collapse:collapse;font-size:.92em;margin-top:8px}.ahk-xdata th{text-align:left;color:#6B7686;font-weight:400;padding:5px 10px 5px 0;width:90px;vertical-align:top}.ahk-xdata td{padding:5px 0;color:#0B2A5B;font-weight:600}.ahk-xdata td a{color:#1E56AE}
+.ahk-xbtn{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}.ahk-xbtn .ahq-btn{text-decoration:none!important;display:inline-block}
+.ahk-xmap iframe{width:100%;height:260px;border:0;border-radius:10px;margin-top:8px;background:#EEF3FA}
+@media(max-width:760px){.ahk-xin{grid-template-columns:1fr}.ahk-xmap iframe{height:220px}}
 .ahk-news{border:1px solid #DDE3EB;border-radius:10px;padding:10px 12px;margin:0 0 8px;background:#fff}
 .ahk-pg{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
 .ahk-pg a,.ahk-pg span{padding:5px 10px;border-radius:8px;border:1px solid #DDE3EB;text-decoration:none!important;color:#0B2A5B!important;font-size:.9em}
@@ -178,12 +185,27 @@ function ah_catalog_html(string $page): string
         foreach ($items as $c) {
             $city = trim(implode(', ', array_filter([(string)($c['city'] ?? ''), (string)($c['country'] ?? '')])));
             $tip = trim(implode(' · ', array_filter([(string)($c['address'] ?? ''), implode(', ', array_slice((array)($c['brands'] ?? []), 0, 8)), wp_trim_words((string)($c['note'] ?? ''), 30)])));
-            $h .= '<div class="ahk-row" title="' . esc_attr($tip) . '"><div class="n"><b>' . esc_html($c['name'] ?? '') . '</b><small>' . esc_html(implode(' · ', array_filter([ah_cat_kind_label((string)($c['kind'] ?? '')), $city]))) . '</small></div>'
+            $addr = trim(implode(', ', array_filter([(string)($c['address'] ?? ''), (string)($c['country'] ?? '')])));
+            $q = isset($c['lat'], $c['lon']) ? $c['lat'] . ',' . $c['lon'] : trim(($c['name'] ?? '') . ' ' . ($addr !== '' ? $addr : $city));
+            $maps = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($q);
+            $embed = 'https://www.google.com/maps?q=' . rawurlencode($q) . '&z=13&hl=pl&output=embed';
+            $kv = fn($k, $v) => $v === '' ? '' : '<tr><th>' . esc_html($k) . '</th><td>' . $v . '</td></tr>';
+            $h .= '<details class="ahk-row ahk-x"><summary title="' . esc_attr($tip) . '"><div class="n"><b>' . esc_html($c['name'] ?? '') . '</b><small>' . esc_html(implode(' · ', array_filter([ah_cat_kind_label((string)($c['kind'] ?? '')), $city]))) . '</small></div>'
                 . (!empty($c['phone']) ? $ic('tel:' . preg_replace('/[^0-9+]/', '', (string)$c['phone']), '☎', 'Zadzwoń: ' . $c['phone']) : '')
                 . (!empty($c['email']) && is_email($c['email']) ? $ic('mailto:' . $c['email'], '✉', 'E-mail: ' . $c['email']) : '')
                 . (!empty($c['web']) ? $ic((string)$c['web'], '↗', 'Strona', true) : '')
-                . (isset($c['lat'], $c['lon']) ? $ic('https://www.google.com/maps/search/?api=1&query=' . $c['lat'] . ',' . $c['lon'], '⌖', 'Mapa', true) : '')
-                . '</div>';
+                . '<span class="ahk-more" aria-hidden="true">▾</span></summary>'
+                . '<div class="ahk-xin"><div class="ahk-xdata"><table>'
+                . $kv('Rodzaj', esc_html(ah_cat_kind_label((string)($c['kind'] ?? ''))))
+                . $kv('Adres', esc_html($addr !== '' ? $addr : $city))
+                . $kv('Telefon', !empty($c['phone']) ? '<a href="tel:' . esc_attr(preg_replace('/[^0-9+]/', '', (string)$c['phone'])) . '">' . esc_html($c['phone']) . '</a>' : '')
+                . $kv('E-mail', !empty($c['email']) && is_email($c['email']) ? '<a href="mailto:' . esc_attr($c['email']) . '">' . esc_html($c['email']) . '</a>' : '')
+                . $kv('Strona', !empty($c['web']) ? '<a href="' . esc_url($c['web']) . '" target="_blank" rel="noopener">' . esc_html(preg_replace('#^https?://(www\.)?#', '', rtrim((string)$c['web'], '/'))) . '</a>' : '')
+                . $kv('Marki', implode('', array_map(fn($x) => '<span class="ahk-tag">' . esc_html($x) . '</span>', array_slice((array)($c['brands'] ?? []), 0, 12))))
+                . $kv('Uwagi', esc_html(wp_trim_words((string)($c['note'] ?? ''), 60)))
+                . '</table><p class="ahk-xbtn">' . (!empty($c['phone']) ? '<a class="ahq-btn" href="tel:' . esc_attr(preg_replace('/[^0-9+]/', '', (string)$c['phone'])) . '">Zadzwoń</a>' : '')
+                . '<a class="ahq-btn g" href="' . esc_url($maps) . '" target="_blank" rel="noopener">Otwórz w Google Maps ↗</a></p></div>'
+                . '<div class="ahk-xmap"><iframe data-src="' . esc_url($embed) . '" title="Mapa: ' . esc_attr($c['name'] ?? '') . '" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div></div></details>';
         }
         $h .= '</div>';
     }
@@ -195,6 +217,8 @@ function ah_catalog_html(string $page): string
         }
         $h .= '</nav>';
     }
-    $h .= '<p class="ahk-note">Tylko do odczytu – te same dane co w aplikacji AeroHangar. Najedź na wiersz, żeby zobaczyć adres i marki.</p></div></div>';
+    $h .= '<p class="ahk-note">Tylko do odczytu – te same dane co w aplikacji AeroHangar. Kliknij kontakt, żeby zobaczyć adres, dane i mapę.</p></div></div>'
+        // the map loads only when a contact is opened; one contact open at a time
+        . '<script>document.querySelectorAll(".ahk-x").forEach(function(d){d.addEventListener("toggle",function(){if(!d.open)return;var f=d.querySelector("iframe[data-src]");if(f){f.src=f.dataset.src;f.removeAttribute("data-src")}document.querySelectorAll(".ahk-x[open]").forEach(function(o){if(o!==d)o.open=false});d.scrollIntoView({block:"nearest",behavior:"smooth"})})});</script>';
     return '<div class="ahp-card">' . $h . '</div>';
 }
