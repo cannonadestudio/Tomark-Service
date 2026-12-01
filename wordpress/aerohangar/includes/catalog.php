@@ -95,7 +95,7 @@ function ah_catalog_html(string $page): string
     $sec = sanitize_key($_GET['sec'] ?? 'bulletins');
     if (!isset($flat[$sec])) $sec = 'bulletins';
     $q = trim(sanitize_text_field(wp_unslash((string)($_GET['q'] ?? ''))));
-    $per = 30;
+    $per = 40;
     $items = ah_cat_items($sec, $q);
     $total = count($items);
     $pages = max(1, (int)ceil($total / $per));
@@ -103,87 +103,87 @@ function ah_catalog_html(string $page): string
     $items = array_slice($items, ($pg - 1) * $per, $per);
     $url = fn(array $a) => esc_url(add_query_arg(array_filter(['ah' => 'cat', 'sec' => $sec, 'q' => $q] + $a, fn($v) => $v !== '' && $v !== null), $page));
 
+    $ic = fn($href, $sym, $title, $blank = false) => '<a class="ahk-ic" href="' . esc_url($href) . '" title="' . esc_attr($title) . '"' . ($blank ? ' target="_blank" rel="noopener"' : '') . '>' . $sym . '</a>';
     $h = '<style>
-.ahk{display:grid;grid-template-columns:230px 1fr;gap:18px;align-items:start}
-.ahk-nav{background:#fff;border:1px solid #DDE3EB;border-radius:14px;padding:10px;position:sticky;top:12px}
-.ahk-nav h4{margin:10px 8px 4px;font-size:.72em;letter-spacing:.08em;text-transform:uppercase;color:#6B7686}
-.ahk-nav a{display:flex;justify-content:space-between;padding:8px 10px;border-radius:9px;color:#0B2A5B!important;text-decoration:none!important;font-weight:600}
+.ahk{display:grid;grid-template-columns:190px minmax(0,1fr);gap:16px;align-items:start}
+.ahk-nav{background:#fff;border:1px solid #DDE3EB;border-radius:12px;padding:8px;position:sticky;top:12px;font-size:.92em}
+.ahk-nav h4{margin:8px 8px 2px!important;font-size:.68em!important;letter-spacing:.08em;text-transform:uppercase;color:#8A94A3!important;line-height:1.4!important}
+.ahk-nav a{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 8px;border-radius:7px;color:#0B2A5B!important;text-decoration:none!important;font-weight:600;line-height:1.3}
+.ahk-nav a span{font-size:.8em;opacity:.65;font-weight:600}
 .ahk-nav a:hover{background:#EEF3FA}.ahk-nav a.on{background:#0B2A5B;color:#fff!important}
 .ahk-main{min-width:0}
-.ahk-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-.ahk-bar input{flex:1 1 260px;min-width:0;padding:10px 12px!important;border:1px solid #B8C3D3!important;border-radius:10px!important}
-.ahk-bar button{border:0;cursor:pointer}
-.ahk-count{color:#6B7686;font-size:.9em;margin:0 0 10px}
-.ahk-list{display:grid;gap:10px}
-.ahk-item{background:#fff;border:1px solid #DDE3EB;border-radius:12px;padding:12px 14px}
-.ahk-item .t{font-weight:700;color:#0B2A5B}
-.ahk-item .m{color:#55606F;font-size:.9em;margin-top:3px;display:flex;flex-wrap:wrap;gap:4px 12px}
-.ahk-item .m a{color:#1E56AE}
-.ahk-tag{display:inline-block;padding:1px 8px;border-radius:999px;background:#E6EEF8;color:#0B2A5B;font-size:.78em;font-weight:700;margin-right:4px}
-.ahk-tag.k{background:#1E56AE;color:#fff}
-.ahk-main .ahd-partners{margin:0 0 16px}
-.ahk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
-.ahk-pg{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
-.ahk-pg a,.ahk-pg span{padding:6px 11px;border-radius:8px;border:1px solid #DDE3EB;text-decoration:none!important;color:#0B2A5B!important}
+.ahk-bar{display:flex;gap:10px;align-items:center;margin:0 0 12px}
+.ahk-bar h3{margin:0!important;font-size:1.35em;white-space:nowrap}
+.ahk-bar input[type=search]{flex:1;min-width:0;padding:8px 14px!important;border:1px solid #B8C3D3!important;border-radius:999px!important}
+.ahk-bar .ahk-count{color:#6B7686;font-size:.88em;white-space:nowrap}
+.ahk-bar a{font-size:.85em}
+.ahk-main .ahd-partners{margin:6px 0 12px}
+.ahk-rows{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ahk-rows.one{grid-template-columns:1fr}
+.ahk-row{display:flex;align-items:center;gap:8px;border:1px solid #DDE3EB;border-radius:10px;padding:7px 10px;background:#fff;min-width:0}
+.ahk-row .n{flex:1;min-width:0}
+.ahk-row .n b{display:block;color:#0B2A5B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.95em}
+.ahk-row .n small{display:block;color:#55606F;font-size:.8em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ahk-ic{display:inline-flex;flex:0 0 auto;width:30px;height:30px;border-radius:8px;background:#EEF3FA;align-items:center;justify-content:center;color:#1E56AE!important;text-decoration:none!important;font-size:.95em}
+.ahk-ic:hover{background:#1E56AE;color:#fff!important}
+.ahk-tag{display:inline-block;padding:0 7px;border-radius:999px;background:#E6EEF8;color:#0B2A5B;font-size:.75em;font-weight:700;margin-right:4px}
+.ahk-tag.k{background:#1E56AE;color:#fff}.ahk-tag.imp{background:#C62828;color:#fff}
+.ahk-news{border:1px solid #DDE3EB;border-radius:10px;padding:10px 12px;margin:0 0 8px;background:#fff}
+.ahk-pg{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.ahk-pg a,.ahk-pg span{padding:5px 10px;border-radius:8px;border:1px solid #DDE3EB;text-decoration:none!important;color:#0B2A5B!important;font-size:.9em}
 .ahk-pg span{background:#0B2A5B;color:#fff!important;border-color:#0B2A5B}
-.ahk-note{color:#6B7686;font-size:.85em;margin-top:12px}
-@media(max-width:760px){.ahk{grid-template-columns:1fr}.ahk-nav{position:static;display:flex;flex-wrap:nowrap;overflow-x:auto;gap:4px}.ahk-nav h4{display:none}.ahk-nav a{white-space:nowrap}}
+.ahk-note{color:#8A94A3;font-size:.8em;margin:10px 0 0}
+@media(max-width:900px){.ahk-rows{grid-template-columns:1fr}}
+@media(max-width:760px){.ahk{grid-template-columns:1fr}.ahk-nav{position:static;display:flex;flex-wrap:nowrap;overflow-x:auto;gap:4px}.ahk-nav h4{display:none}.ahk-nav a{white-space:nowrap}.ahk-bar{flex-wrap:wrap}.ahk-bar h3{width:100%}}
 </style><div class="ahk"><nav class="ahk-nav">';
     foreach ($secs as $g => $list) {
         $h .= '<h4>' . esc_html($g) . '</h4>';
-        foreach ($list as $k => $name) $h .= '<a class="' . ($k === $sec ? 'on' : '') . '" href="' . esc_url(add_query_arg(['ah' => 'cat', 'sec' => $k], $page)) . '">' . esc_html($name) . '</a>';
+        foreach ($list as $k => $name) $h .= '<a class="' . ($k === $sec ? 'on' : '') . '" href="' . esc_url(add_query_arg(['ah' => 'cat', 'sec' => $k], $page)) . '">' . esc_html($name) . '<span>' . count(ah_cat_items($k, '')) . '</span></a>';
     }
-    $h .= '</nav><div class="ahk-main"><h3 style="margin-top:0">' . esc_html($flat[$sec]) . '</h3>'
-        . '<form method="get" class="ahk-bar" action="' . esc_url($page) . '">';
+    $h .= '</nav><div class="ahk-main"><form method="get" class="ahk-bar" action="' . esc_url($page) . '"><h3>' . esc_html($flat[$sec]) . '</h3>';
     foreach (['page_id', 'p'] as $keep) if (isset($_GET[$keep])) $h .= '<input type="hidden" name="' . $keep . '" value="' . esc_attr(sanitize_text_field(wp_unslash($_GET[$keep]))) . '">';
     $h .= '<input type="hidden" name="ah" value="cat"><input type="hidden" name="sec" value="' . esc_attr($sec) . '">'
-        . '<input type="search" name="q" value="' . esc_attr($q) . '" placeholder="Szukaj…" autocomplete="off"><button class="cna-btn" type="submit">Szukaj</button>'
-        . ($q !== '' ? '<a href="' . esc_url(add_query_arg(['ah' => 'cat', 'sec' => $sec], $page)) . '" style="align-self:center">wyczyść</a>' : '')
-        . '</form><p class="ahk-count">' . $total . ' ' . ($total === 1 ? 'pozycja' : 'pozycji') . ($q !== '' ? ' dla „' . esc_html($q) . '”' : '') . '</p>';
+        . '<input type="search" name="q" value="' . esc_attr($q) . '" placeholder="Szukaj: nazwa, miasto, marka… (Enter)" autocomplete="off">'
+        . '<span class="ahk-count">' . $total . ' ' . ($total === 1 ? 'pozycja' : 'pozycji') . '</span>'
+        . ($q !== '' ? '<a href="' . esc_url(add_query_arg(['ah' => 'cat', 'sec' => $sec], $page)) . '">wyczyść</a>' : '')
+        . '</form>';
 
     // ★ Partners AeroHangar – at the top of every contact list, the same card as on Karta (like in the app)
     if (isset(ah_cat_groups()[$sec])) $h .= ah_partners_html();
     if (!$items) {
-        $h .= '<div class="ahk-item">Brak pozycji.</div>';
+        $h .= '<div class="ahk-row"><div class="n"><small>Brak pozycji.</small></div></div>';
     } elseif ($sec === 'bulletins') {
-        $h .= '<div class="ahk-list">';
+        $h .= '<div class="ahk-rows one">';
         foreach ($items as $b) {
-            $h .= '<div class="ahk-item"><div class="t"><span class="ahk-tag k">' . esc_html($b['kind'] ?? '') . '</span>' . esc_html($b['title'] ?? '') . '</div><div class="m">'
-                . '<span>' . esc_html($b['date'] ?? '') . '</span><span>' . esc_html($b['id'] ?? '') . '</span>'
-                . (!empty($b['mandatory']) ? '<span style="color:#B3261E;font-weight:700">obowiązkowy</span>' : '')
-                . '<span>' . implode('', array_map(fn($g) => '<span class="ahk-tag">' . esc_html($g) . '</span>', (array)($b['groups'] ?? []))) . '</span>'
-                . (!empty($b['url']) ? '<a href="' . esc_url($b['url']) . '" target="_blank" rel="noopener">dokument ↗</a>' : '') . '</div></div>';
+            $imp = in_array($b['kind'] ?? '', ['AD', 'ASB'], true) || !empty($b['mandatory']);
+            $h .= '<div class="ahk-row"><span class="ahk-tag ' . ($imp ? 'imp' : 'k') . '">' . esc_html($b['kind'] ?? '') . '</span><div class="n"><b title="' . esc_attr($b['title'] ?? '') . '">' . esc_html($b['title'] ?? '') . '</b>'
+                . '<small>' . esc_html(trim(($b['date'] ?? '') . ' · ' . ($b['id'] ?? '') . ' · ' . implode(', ', (array)($b['groups'] ?? [])), ' ·')) . ($imp ? ' · obowiązkowy' : '') . '</small></div>'
+                . (!empty($b['url']) ? $ic($b['url'], '↗', 'Otwórz dokument', true) : '') . '</div>';
         }
         $h .= '</div>';
     } elseif ($sec === 'types') {
-        $h .= '<div class="ahk-grid">';
+        $h .= '<div class="ahk-rows">';
         foreach ($items as $t) {
-            $h .= '<div class="ahk-item"><div class="t">' . esc_html($t['name'] ?? '') . '</div><div class="m">'
-                . '<span class="ahk-tag">' . esc_html(($t['category'] ?? '') === 'EASA' ? 'EASA' : 'UL / LSA') . '</span>'
-                . ($t['_engine'] ? '<span>' . esc_html($t['_engine']) . '</span>' : '')
-                . (!empty($t['tcds']) ? '<span>TCDS ' . esc_html($t['tcds']) . '</span>' : '') . '</div></div>';
+            $h .= '<div class="ahk-row"><div class="n"><b>' . esc_html($t['name'] ?? '') . '</b><small>' . esc_html(implode(' · ', array_filter([($t['category'] ?? '') === 'EASA' ? 'EASA' : 'UL / LSA', (string)$t['_engine'], !empty($t['tcds']) ? 'TCDS ' . $t['tcds'] : '']))) . '</small></div></div>';
         }
         $h .= '</div>';
     } elseif ($sec === 'news') {
-        $h .= '<div class="ahk-list">';
         foreach ($items as $n) {
-            $h .= '<div class="ahk-item"><div class="t">' . esc_html(ah_l10n($n['title'] ?? '')) . '</div><div class="m"><span>' . esc_html($n['date'] ?? '') . '</span></div>'
-                . '<p style="margin:6px 0 0">' . nl2br(esc_html(ah_l10n($n['text'] ?? ''))) . '</p>'
+            $h .= '<div class="ahk-news"><b style="color:#0B2A5B">' . esc_html(ah_l10n($n['title'] ?? '')) . '</b> <small class="muted">' . esc_html($n['date'] ?? '') . '</small>'
+                . '<p style="margin:4px 0 0">' . nl2br(esc_html(ah_l10n($n['text'] ?? ''))) . '</p>'
                 . (!empty($n['url']) ? '<p style="margin:4px 0 0"><a href="' . esc_url($n['url']) . '" target="_blank" rel="noopener">więcej ↗</a></p>' : '') . '</div>';
         }
-        $h .= '</div>';
     } else {
-        $h .= '<div class="ahk-grid">';
+        $h .= '<div class="ahk-rows">';
         foreach ($items as $c) {
-            $where = trim(implode(', ', array_filter([$c['address'] ?? ($c['city'] ?? ''), $c['country'] ?? ''])));
-            $star = ah_partner_active($c);
-            $h .= '<div class="ahk-item' . ($star ? ' star' : '') . '"><div class="t">' . ($star ? '<span class="ahk-star" title="Polecany partner AeroHangar">★</span> ' : '') . esc_html($c['name'] ?? '') . '</div><div class="m">' . ($star ? '<span class="ahk-tag ahk-pro">Polecany</span>' : '') . '<span class="ahk-tag">' . esc_html(ah_cat_kind_label((string)($c['kind'] ?? ''))) . '</span>'
-                . ($where !== '' ? '<span>' . esc_html($where) . '</span>' : '') . '</div><div class="m">'
-                . (!empty($c['phone']) ? '<a href="tel:' . esc_attr(preg_replace('/[^0-9+]/', '', (string)$c['phone'])) . '">' . esc_html($c['phone']) . '</a>' : '')
-                . (!empty($c['email']) && is_email($c['email']) ? '<a href="mailto:' . esc_attr($c['email']) . '">' . esc_html($c['email']) . '</a>' : '')
-                . (!empty($c['web']) ? '<a href="' . esc_url($c['web']) . '" target="_blank" rel="noopener">strona ↗</a>' : '') . '</div>'
-                . (!empty($c['brands']) ? '<div class="m">' . implode('', array_map(fn($x) => '<span class="ahk-tag">' . esc_html($x) . '</span>', array_slice((array)$c['brands'], 0, 8))) . '</div>' : '')
-                . (!empty($c['note']) ? '<div class="m">' . esc_html(wp_trim_words((string)$c['note'], 40)) . '</div>' : '') . '</div>';
+            $city = trim(implode(', ', array_filter([(string)($c['city'] ?? ''), (string)($c['country'] ?? '')])));
+            $tip = trim(implode(' · ', array_filter([(string)($c['address'] ?? ''), implode(', ', array_slice((array)($c['brands'] ?? []), 0, 8)), wp_trim_words((string)($c['note'] ?? ''), 30)])));
+            $h .= '<div class="ahk-row" title="' . esc_attr($tip) . '"><div class="n"><b>' . esc_html($c['name'] ?? '') . '</b><small>' . esc_html(implode(' · ', array_filter([ah_cat_kind_label((string)($c['kind'] ?? '')), $city]))) . '</small></div>'
+                . (!empty($c['phone']) ? $ic('tel:' . preg_replace('/[^0-9+]/', '', (string)$c['phone']), '☎', 'Zadzwoń: ' . $c['phone']) : '')
+                . (!empty($c['email']) && is_email($c['email']) ? $ic('mailto:' . $c['email'], '✉', 'E-mail: ' . $c['email']) : '')
+                . (!empty($c['web']) ? $ic((string)$c['web'], '↗', 'Strona', true) : '')
+                . (isset($c['lat'], $c['lon']) ? $ic('https://www.google.com/maps/search/?api=1&query=' . $c['lat'] . ',' . $c['lon'], '⌖', 'Mapa', true) : '')
+                . '</div>';
         }
         $h .= '</div>';
     }
@@ -195,6 +195,6 @@ function ah_catalog_html(string $page): string
         }
         $h .= '</nav>';
     }
-    $h .= '<p class="ahk-note">Widok tylko do odczytu – te same dane widzisz w aplikacji AeroHangar. Błąd albo brakujący wpis? Napisz do administratora AeroHangar.</p></div></div>';
+    $h .= '<p class="ahk-note">Tylko do odczytu – te same dane co w aplikacji AeroHangar. Najedź na wiersz, żeby zobaczyć adres i marki.</p></div></div>';
     return '<div class="ahp-card">' . $h . '</div>';
 }
