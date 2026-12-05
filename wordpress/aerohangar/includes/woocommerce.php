@@ -274,3 +274,10 @@ add_action('admin_init', function () {
     $n = ah_product_images();
     if ($n) ah_log(wp_get_current_user()->user_login, "product images added: $n");
 });
+
+/** Product page: no sidebar ("Ostatnie posty" etc.) – the product takes the full width of the theme card. */
+add_action('wp_head', function () {
+    if (!function_exists('is_product') || !is_product()) return;
+    echo '<style id="ah-product-nosidebar">body.single-product .epcl-page-wrapper>#sidebar,body.single-product #secondary,body.single-product aside.widget-area{display:none!important}'
+        . 'body.single-product .epcl-page-wrapper>.left-content,body.single-product #primary{width:100%!important;max-width:100%!important;flex:1 1 100%!important;float:none!important;margin-right:0!important}</style>';
+}, 99);
