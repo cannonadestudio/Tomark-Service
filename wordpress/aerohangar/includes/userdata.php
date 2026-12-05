@@ -216,23 +216,70 @@ function ah_has_access(int $uid): bool
 }
 add_filter('cannonade_can_have_key', fn($ok, $uid) => $ok && ah_has_access((int)$uid), 10, 2);
 
-/** Offer shown instead of the key to accounts without access: the published AeroHangar products. */
+/** Offer shown instead of the key to accounts without access: the published AeroHangar products as plan tiles. */
 add_filter('cannonade_offer_html', function ($html, $uid) {
     if (!function_exists('wc_get_product')) return $html;
-    $out = '';
+    $icons = ['pilot' => '✈', 'mechanic' => '🔧', 'school' => '🎓', 'dealer' => '🤝', 'service' => '🛠', 'club' => '🎓'];
+    $perks = [
+        'pilot' => ['Karta samolotu i przeglądy', 'Biuletyny i checklista', 'Kopia danych na kilku telefonach'],
+        'mechanic' => ['Samoloty klientów', 'Przeglądy i dziennik prac', 'Biuletyny dla każdego typu'],
+        'school' => ['Cała flota szkoły', 'Naloty i przeglądy', 'Biuletyny i checklista'],
+        'dealer' => ['Samoloty klientów', 'Wizytówka w katalogu', 'Zapytania od pilotów'],
+        'service' => ['Samoloty klientów', 'Wizytówka w katalogu', 'Zapytania serwisowe'],
+    ];
+    $tiles = '';
     foreach ((array)get_option('aerohangar_products', []) as $id) {
         $p = wc_get_product((int)$id);
         if (!$p || $p->get_status() !== 'publish') continue;
         $plan = (string)get_post_meta($p->get_id(), '_aerohangar_plan', true) ?: 'pilot';
         $pm = get_post_meta($p->get_id(), '_aerohangar_max_aircraft', true);
-        $limit = ($pm !== '' && $pm !== false) ? ((int)$pm >= 999 ? 'bez limitu samolotów' : 'do ' . (int)$pm . ' samolotów') : ah_plan_limit_text($plan);
-        $out .= '<div><b>' . esc_html(preg_replace('/^AeroHangar – /u', '', $p->get_name())) . '</b>' . wp_kses_post($p->get_price_html())
-            . '<div style="font-size:.9em;color:#55606f;margin-top:2px">' . esc_html($limit) . '</div>'
-            . '<p style="margin:6px 0 0"><a class="cna-btn" href="' . esc_url($p->add_to_cart_url()) . '">' . esc_html(cannonade_t('buy')) . '</a></p></div>';
+        $max = ($pm !== '' && $pm !== false) ? (int)$pm : ah_plan_max_aircraft($plan);
+        $limit = $max >= 999 ? 'bez limitu samolotów' : 'do ' . $max . ' samolotów';
+        $name = trim(preg_replace(['/^AeroHangar\s*[–-]\s*/u', '/\s*\(abonament miesięczny\)\s*$/u'], '', $p->get_name()));
+        $price = (float)$p->get_price();
+        $num = fmod($price, 1.0) ? number_format($price, 2, ',', ' ') : number_format($price, 0, ',', ' ');
+        $tax = wc_tax_enabled() ? (wc_prices_include_tax() ? 'brutto' : '+ VAT') : '';
+        $free = $price <= 0;
+        $tiles .= '<div class="ahb-t' . ($free ? ' free' : '') . '">'
+            . '<div class="ahb-ic">' . ($icons[$plan] ?? '✈') . '</div>'
+            . '<div class="ahb-n">' . esc_html($name) . '</div>'
+            . '<div class="ahb-p">' . ($free ? '<span class="v">0 zł</span><span class="u">bezpłatnie</span>'
+                : '<span class="v">' . esc_html($num) . ' zł</span><span class="u">/ miesiąc' . ($tax ? ' ' . esc_html($tax) : '') . '</span>') . '</div>'
+            . '<div class="ahb-l">' . esc_html($limit) . '</div>'
+            . '<ul>' . implode('', array_map(fn($x) => '<li>' . esc_html($x) . '</li>', $perks[$plan] ?? $perks['pilot'])) . '</ul>'
+            . '<a class="ahb-b" href="' . esc_url(add_query_arg('ah_buy', $p->get_id(), home_url('/'))) . '">' . ($free ? 'Aktywuj za darmo' : 'Wybierz plan') . '</a>'
+            . '</div>';
     }
-    if (!$out) return $html;
-    return $html . '<p class="cna-small" style="margin:8px 0 0"><b>Aplikacja AeroHangar jest bezpłatna dla jednego samolotu.</b> Za kolejne samoloty dopłacasz: właściciel samolotu może mieć maksymalnie 3 samoloty, a mechanik, szkoła lotnicza, dealer i serwis – bez limitu.</p><div class="cna-offer">' . $out . '</div>';
+    if (!$tiles) return $html;
+    $css = '<style>.ahb-info{margin:14px 0 4px;line-height:1.6}.ahb{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin:12px 0 6px;align-items:stretch}'
+        . '.ahb-t{display:flex;flex-direction:column;border:1px solid #DDE3EB;border-radius:16px;padding:16px;background:#fff;transition:box-shadow .15s,transform .15s}'
+        . '.ahb-t:hover{box-shadow:0 10px 26px rgba(11,42,91,.12);transform:translateY(-2px)}.ahb-t.free{border-color:#9BD1AE;background:linear-gradient(180deg,#F1FAF4,#fff 60%)}'
+        . '.ahb-ic{width:38px;height:38px;border-radius:12px;background:#E6EEF8;display:flex;align-items:center;justify-content:center;font-size:19px;margin-bottom:10px}'
+        . '.ahb-n{font-weight:800;color:#0B2A5B;font-size:1.05em;line-height:1.3;min-height:2.6em}'
+        . '.ahb-p{margin:6px 0 2px;display:flex;flex-direction:column}.ahb-p .v{font-size:1.9em;font-weight:900;color:#0B2A5B;line-height:1.1;letter-spacing:-.5px}.ahb-t.free .ahb-p .v{color:#1B7A3D}.ahb-p .u{font-size:.82em;color:#6B7686}'
+        . '.ahb-l{display:inline-block;align-self:flex-start;margin:8px 0;padding:3px 10px;border-radius:999px;background:#FFF4CC;color:#5A4500;font-size:.82em;font-weight:700}'
+        . '.ahb-t ul{list-style:none;margin:0 0 14px;padding:0;font-size:.86em;color:#3A4556;flex:1}.ahb-t li{padding:3px 0 3px 20px;position:relative;line-height:1.35}.ahb-t li:before{content:"✓";position:absolute;left:0;color:#1E56AE;font-weight:900}'
+        . '.ahb-b{display:block;text-align:center;background:#0B2A5B;color:#fff!important;border-radius:999px;padding:9px 12px;font-weight:700;text-decoration:none!important}.ahb-b:hover{background:#1E56AE}.ahb-t.free .ahb-b{background:#1B7A3D}'
+        . '</style>';
+    return $html . $css . '<p class="ahb-info"><b>Aplikacja AeroHangar jest bezpłatna dla jednego samolotu.</b> Za kolejne samoloty dopłacasz: właściciel samolotu może mieć maksymalnie 3 samoloty, a mechanik, szkoła lotnicza, dealer i serwis – bez limitu.</p><div class="ahb">' . $tiles . '</div>';
 }, 10, 2);
+
+/**
+ * "Wybierz plan" → ?ah_buy=ID: puts exactly this AeroHangar plan in the cart (other AeroHangar plans out) and opens
+ * the checkout. Works for guests too (the account is created at checkout).
+ */
+add_action('template_redirect', function () {
+    if (empty($_GET['ah_buy']) || !function_exists('WC') || !WC()->cart) return;
+    $id = (int)$_GET['ah_buy'];
+    $ids = array_map('intval', (array)get_option('aerohangar_products', []));
+    $p = in_array($id, $ids, true) ? wc_get_product($id) : null;
+    if (!$p || $p->get_status() !== 'publish' || !$p->is_purchasable()) { wp_safe_redirect(home_url('/')); exit; }
+    if (WC()->session && !WC()->session->has_session()) WC()->session->set_customer_session_cookie(true);
+    foreach (WC()->cart->get_cart() as $key => $item) if (in_array((int)$item['product_id'], $ids, true)) WC()->cart->remove_cart_item($key);
+    WC()->cart->add_to_cart($id, 1);
+    wp_safe_redirect(wc_get_checkout_url());
+    exit;
+});
 
 /** Button to the management panel for the administrator and panel users. */
 add_filter('cannonade_account_top_html', function ($html, $uid) {

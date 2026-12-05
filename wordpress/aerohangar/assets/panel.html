@@ -106,6 +106,53 @@ button.pub{padding:3px 10px;font-size:12px;border-radius:999px}
 button.pub.on{background:var(--teal)}
 button.pub.off{background:#b9b3c4}
 .small input{width:100%}
+/* account editor */
+dialog.wide{max-width:1040px;background:#F2F4F8;padding:16px}
+dialog.wide .dfoot{position:sticky;bottom:-16px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:14px 0 -2px;box-shadow:0 -4px 14px rgba(11,42,91,.08)}
+dialog.wide .dfoot button{border-radius:999px;font-weight:700}
+dialog.wide #dDel{background:#fff;color:#c62828;border:1px solid #c62828}
+.acc-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--violet);color:#fff;border-radius:14px;padding:14px 18px;margin-bottom:12px}
+.acc-head .av{width:46px;height:46px;border-radius:50%;background:#1E56AE;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;flex:0 0 auto}
+.acc-head .who b{font-size:18px;display:block}.acc-head .who small{opacity:.8;font-size:12.5px}
+.acc-head .pills{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.pill{padding:4px 10px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap}
+.pill.ok{background:#E3F2E8;color:#1B5E20}.pill.pro{background:#F2B807;color:#3A2A00}.pill.role{background:rgba(255,255,255,.15);color:#fff}.pill.bad{background:#fde2e8;color:#a3123f}.pill.off{background:#E6EEF8;color:var(--violet)}
+.acc-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:760px){.acc-grid{grid-template-columns:1fr}}
+.acard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
+.acard.full{grid-column:1/-1}
+.acard h4{margin:0 0 10px;font-size:15px;color:var(--violet);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.acard h4 .n{width:22px;height:22px;border-radius:50%;background:#E6EEF8;font-size:12px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+.acard .f2{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}.acard .f2 .full{grid-column:1/-1;display:flex}
+.acard label{font-weight:700}.acard input,.acard select{font-weight:400}
+.acard .hint,.hint{font-size:12px;color:#7A8595;margin:8px 0 0}
+.arow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.acard button.ghost{border-radius:999px;border-color:var(--violet);font-weight:700;padding:6px 14px}
+.acard button.red{color:#c62828;border-color:#c62828}
+label.sw{flex-direction:row;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #EEF1F5;color:var(--ink);font-size:14px;font-weight:600;cursor:pointer}
+label.sw:last-child{border-bottom:0}
+label.sw input{position:absolute;opacity:0;pointer-events:none}
+label.sw .tg{width:38px;height:22px;border-radius:999px;background:#C9D2DF;position:relative;flex:0 0 auto;transition:background .15s}
+label.sw .tg:after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+label.sw input:checked+.tg{background:#1E56AE}label.sw input.danger:checked+.tg{background:#c62828}
+label.sw input:checked+.tg:after{left:19px}
+label.sw input:focus-visible+.tg{outline:2px solid #1E56AE;outline-offset:2px}
+label.sw .swt{flex:1}label.sw small{display:block;color:#7A8595;font-size:12px;font-weight:400}
+.dim{opacity:.55}
+.preset{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.preset label{flex:0 0 auto;flex-direction:row;cursor:pointer}.preset label input{position:absolute;opacity:0}
+.preset label i,.chipbtn{font-style:normal;border:1px solid #1E56AE;color:#1E56AE;background:#fff;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:800}
+.preset label input:checked+i,.chipbtn.on{background:#1E56AE;color:#fff}
+.chipbtn:disabled{border-color:#C9D2DF;color:#9AA4B2}
+.keybox{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#F7F9FC;border:1px dashed #9DB7DE;border-radius:10px;padding:8px 10px}
+.keybox code{font-family:ui-monospace,Menlo,monospace;font-size:13px;flex:1;word-break:break-all}
+table.perm td{padding:7px 8px 7px 0;border-bottom:1px solid #EEF1F5;vertical-align:middle;font-size:13.5px}
+table.perm td:nth-child(odd){font-weight:700;color:var(--violet)}table.perm td small{display:block;font-weight:400;color:#7A8595;font-size:11.5px}
+.seg{display:inline-flex;border:1px solid #C9D2DF;border-radius:999px;overflow:hidden;white-space:nowrap}
+.seg label{flex:0 0 auto;cursor:pointer}.seg input{position:absolute;opacity:0}
+.seg i{font-style:normal;display:block;padding:4px 10px;font-size:12px;font-weight:700;color:#55606F}
+.seg input:checked+i{background:var(--violet);color:#fff}
+@media (max-width:760px){table.perm tr{display:grid;grid-template-columns:1fr auto}.acard .f2{grid-template-columns:1fr}}
 @media (max-width:600px){.hide-sm{display:none}}
 .chip.p{background:#0B2A5B;color:#fff}
 fieldset.partner{border:1px solid var(--line);border-radius:12px;margin-top:12px;padding:10px 12px}
@@ -223,7 +270,7 @@ function status(msg, ok = true) {
 // ---------------------------------------------------------------- server API
 async function api(action, opts = {}) {
   const WP = window.AH_WP;
-  const r = await fetch((WP ? WP.api + "?a=" : "api.php?a=") + action + (opts.q || ""), {
+  const r = await fetch((WP ? WP.api + (WP.api.includes("?") ? "&a=" : "?a=") : "api.php?a=") + action + (opts.q || ""), {
     method: opts.body ? "POST" : "GET", credentials: "same-origin",
     headers: WP ? { "Content-Type": "application/json", "X-WP-Nonce": state.csrf || WP.nonce } : { "Content-Type": "application/json", "X-CSRF": state.csrf || "" },
     body: opts.body ? JSON.stringify(opts.body) : undefined,
@@ -336,11 +383,12 @@ function field(name, label, value = "", type = "text", extra = "") {
 function select(name, label, options, value) {
   return `<label>${label}<select name="${name}">${options.map(([v, n]) => `<option value="${esc(v)}" ${String(v) === String(value) ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>`;
 }
-function openDialog(html, onSave, onDelete) {
+function openDialog(html, onSave, onDelete, opts = {}) {
   const f = $("#dlgForm");
-  f.innerHTML = html + `<div class="row" style="margin-top:14px;justify-content:flex-end">
-    ${onDelete ? '<button type="button" class="danger" id="dDel">Usuń</button><span style="flex:1"></span>' : ""}
-    <button type="button" class="ghost" id="dCancel">Anuluj</button><button type="button" id="dSave">Zapisz w repozytorium</button></div>`;
+  $("#dlg").className = opts.cls || "";
+  f.innerHTML = html + `<div class="row dfoot" style="margin-top:14px;justify-content:flex-end">
+    ${onDelete ? `<button type="button" class="danger" id="dDel">${esc(onDelete.label || "Usuń")}</button><span style="flex:1"></span>` : ""}
+    <button type="button" class="ghost" id="dCancel">Anuluj</button><button type="button" id="dSave">${esc(opts.saveLabel || "Zapisz w repozytorium")}</button></div>`;
   $("#dCancel").onclick = () => $("#dlg").close();
   $("#dSave").onclick = async () => {
     const btn = $("#dSave"); btn.disabled = true;
@@ -862,7 +910,7 @@ async function renderAccounts() {
         ${a.contactId ? `<div class="muted">wizytówka: ${esc((state.contactsBrief.find(c => c.id === a.contactId) || {}).name || a.contactId)}</div>` : ""}
         ${a.panelRole ? `<div class="muted">panel: ${esc(ROLE[a.panelRole])}</div>` : ""}
         ${a.note ? `<div class="muted"><i>${esc(a.note)}</i></div>` : ""}</td>
-      <td>${a.keyFull ? `<code style="font-size:12px;user-select:all">${esc(a.keyFull)}</code> <button class="ghost" style="padding:2px 8px" data-copy="${esc(a.keyFull)}">Kopiuj</button>` : a.key ? `<span class="chip g">…${esc(a.keyHint)}</span>` : '<span class="muted">brak</span>'}</td>
+      <td>${a.keyFull ? `<code style="font-size:12px">${esc(maskKey(a.keyFull))}</code> <button class="ghost" style="padding:2px 8px" data-copy="${esc(a.keyFull)}">Kopiuj</button>` : a.key ? `<span class="chip g">…${esc(a.keyHint)}</span>` : '<span class="muted">brak</span>'}</td>
       <td class="hide-sm nowrap">${d(a.lastSeen)}<div class="muted">${d(a.lastSync)}</div></td><td>${a.aircraft}</td>
       <td class="nowrap">${admin ? `<button class="ghost" data-edit="${a.id}">Edytuj</button>` : ""}</td></tr>`).join("") || '<tr><td class="muted">Brak kont w tej kategorii.</td></tr>'}</table></div>`;
   $("#q").oninput = e => { state.filter = e.target.value; clearTimeout(state._qt); state._qt = setTimeout(() => renderAccounts().then(() => { const x = $("#q"); x.focus(); x.setSelectionRange(x.value.length, x.value.length) }), 350) };
@@ -881,37 +929,64 @@ async function renderAccounts() {
     });
   v.querySelectorAll("button[data-copy]").forEach(b => b.onclick = e => { e.stopPropagation(); navigator.clipboard?.writeText(b.dataset.copy); b.textContent = "✓" });
 }
+const maskKey = k => k.length > 12 ? k.slice(0, 9) + "••••••••" + k.slice(-3) : "••••••••";
+// Account editor: numbered cards (person, access, capabilities, key, note, back office), switches instead of bare
+// checkboxes, brak/podgląd/edycja segments instead of a dozen selects, the key masked until „Pokaż”.
+const DATA_SECS = ["bulletins", "types", "news", "contacts", "examiners"];
 function editAccount(a) {
   const isAdminUser = a.panelRole === "admin";
   const canDelete = !a.isAdmin && a.id !== state.meId;
-  openDialog(`<h3>${esc(a.name)} <span class="muted" style="font-size:14px">${esc(a.login)}</span></h3>
-    <h4 style="margin:4px 0">Dane konta</h4>
-    <div class="grid2">${field("p_name", "Wyświetlana nazwa", a.name)}${field("p_email", "E-mail", a.email, "email")}</div>
-    <div class="grid2">${field("p_first", "Imię", a.firstName)}${field("p_last", "Nazwisko", a.lastName)}</div>
-    <div class="grid2">${field("p_phone", "Telefon", a.phone)}${a.isAdmin || a.id === state.meId ? '<p class="muted">Rola WordPress: ' + esc(a.wpRole) + ' (zmiana tylko w WordPressie)</p>' : select("p_role", "Rola WordPress", Object.entries(state.wpRoles), a.wpRoleKey)}</div>
-    <p><button type="button" class="ghost" id="resetPw">Wyślij link do zmiany hasła</button> <span class="muted">zarejestrowane ${esc(a.registered)}</span></p>
-    <h4 style="margin:14px 0 4px">AeroHangar</h4>
-    <label class="inl"><input type="checkbox" name="blocked" ${a.blocked ? "checked" : ""}> zablokuj dostęp aplikacji (klucz przestaje działać w AeroHangar)</label>
-    <div class="grid2">
-      ${select("plan", "Plan", [["", "—"], ["pilot", "Pilot / właściciel"], ["mechanic", "Mechanik"], ["school", "Szkoła lotnicza"], ["dealer", "Dealer"], ["service", "Serwis"], ["club", "Aeroklub (stary plan)"]], a.plan)}
-      ${field("maxAircraft", "Limit samolotów (puste = z produktu, inaczej 1 za darmo / bez limitu z Pro)", a.maxAircraft, "number", 'min="0" max="999"')}
-      ${field("maxTypes", "Limit własnych typów samolotów (puste = z produktu, inaczej bez limitu)", a.maxTypes, "number", 'min="0" max="999"')}
-    </div>
-    <label class="inl"><input type="checkbox" name="pro" ${a.pro ? "checked" : ""}> <b>dostęp przyznany ręcznie</b> (Pro – klucz działa bez zakupu)</label>
-    <div class="grid2">${field("proUntil", "Dostęp ręczny do (puste = bez limitu)", a.proUntil, "date")}
-      ${isAdminUser ? '<p class="muted">Administrator WordPressa – pełny dostęp do panelu.</p>' : select("panelRole", "Dostęp do panelu AeroHangar", [["", "brak"], ["viewer", "podgląd"], ["editor", "edycja danych (biuletyny, kontakty…)"]], a.panelRole)}</div>
-    <h4 style="margin:14px 0 4px">Możliwości w systemie</h4>
-    <label class="inl"><input type="checkbox" name="capsDefault" id="capsDefault" ${a.capsCustom ? "" : "checked"}> według planu (domyślne dla wybranego planu)</label>
-    <div id="capsBox" style="margin:4px 0 8px 18px">${Object.entries(state.capsAll).map(([k, v]) => `<label class="inl"><input type="checkbox" name="cap_${k}" data-cap="${k}" ${(a.capsCustom || a.caps || []).includes(k) ? "checked" : ""}> ${esc(v)}</label>`).join("")}</div>
-    <h4 style="margin:14px 0 4px">Zaplecze (panel) – co konto widzi</h4>
-    <p class="muted" style="margin:0 0 6px">Klient wchodzi przez link „Zaplecze AeroHangar” (adres /index.php/aerohangar-panel). „Moje samoloty” widzi zawsze, gdy ma możliwość „Flota”; edycja – z możliwością „Edycja samolotów w przeglądarce”.</p>
-    <div class="grid2">${Object.entries(state.panelSections || {}).map(([k, n]) => select("sec_" + k, n, [["", "brak"], ["view", "podgląd"], ["edit", "edycja"]], (a.panel || {})[k] || "")).join("")}</div>
-    ${field("contactId", "Wizytówka w katalogu (dla firm: zapytania, edycja wizytówki, statystyki) – wpisz nazwę i wybierz", a.contactId, "text", 'list="ahContacts" autocomplete="off"')}
-    <datalist id="ahContacts">${state.contactsBrief.map(c => `<option value="${esc(c.id)}">${esc(c.name + (c.city ? " – " + c.city : ""))}</option>`).join("")}</datalist>
-    <p class="muted">Klient loguje się na stronie <a href="${esc(state.loginPage)}" target="_blank">AeroHangar – logowanie</a> (link „Logowanie” w menu).</p>
-    ${field("note", "Notatka (widoczna tylko tutaj)", a.note)}
-    ${a.access ? `<p class="muted">Dostęp z zakupu WooCommerce: ${esc(PLAN[a.access.plan] || a.access.plan)} ${a.access.until ? "do " + new Date(a.access.until * 1000).toISOString().slice(0, 10) : "bez limitu"} – liczy się niezależnie od ustawień powyżej (blokada go wyłącza).</p>` : ""}
-    <p>${a.keyFull ? `Klucz: <code style="user-select:all">${esc(a.keyFull)}</code> ` : a.key ? `Klucz …${esc(a.keyHint)} (starszy, niewidoczny) ` : "Brak klucza. "}<button type="button" class="ghost" id="newKey">${a.key ? "Nowy klucz" : "Generuj klucz"}</button> ${a.key ? `<button type="button" class="ghost" id="unlinkKey">Unieważnij</button>` : ""}</p>`,
+  const wpStaff = ["administrator", "editor"].includes(a.wpRoleKey);
+  const sw = (name, title, sub, on, extra = "") => `<label class="sw"><input type="checkbox" name="${name}" ${on ? "checked" : ""} ${extra}><span class="tg"></span><span class="swt">${title}${sub ? `<small>${sub}</small>` : ""}</span></label>`;
+  const seg = (name, val, opts) => `<span class="seg">${opts.map(([v, n]) => `<label><input type="radio" name="${name}" value="${v}" ${String(val || "") === v ? "checked" : ""}><i>${n}</i></label>`).join("")}</span>`;
+  const today = new Date().toISOString().slice(0, 10);
+  const proOn = a.pro && (!a.proUntil || a.proUntil >= today);
+  const pills = [
+    a.blocked ? '<span class="pill bad">Zablokowane</span>' : (a.hasAccess || a.proActive ? '<span class="pill ok">Dostęp aktywny</span>' : '<span class="pill off">Bez dostępu</span>'),
+    proOn ? `<span class="pill pro">PRO ręcznie · ${a.proUntil ? "do " + esc(a.proUntil) : "bez limitu"}</span>` : "",
+    a.access ? `<span class="pill pro">Zakup: ${esc(PLAN[a.access.plan] || a.access.plan)}${a.access.until ? " do " + new Date(a.access.until * 1000).toISOString().slice(0, 10) : ""}</span>` : "",
+    `<span class="pill role">${esc(a.wpRole || "")}</span>`].join("");
+  const initials = (a.name || a.login || "?").split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase();
+  const secs = Object.entries(state.panelSections || {});
+  const rows = []; for (let i = 0; i < secs.length; i += 2) rows.push(secs.slice(i, i + 2));
+  const SEG3 = [["", "brak"], ["view", "podgląd"], ["edit", "edycja"]];
+  openDialog(`<div class="acc">
+    <div class="acc-head"><div class="av">${esc(initials)}</div><div class="who"><b>${esc(a.name)}</b><small>login: ${esc(a.login)} · zarejestrowane ${esc(a.registered)}</small></div><div class="pills">${pills}</div></div>
+    <div class="acc-grid">
+      <section class="acard"><h4><span class="n">1</span>Dane osoby</h4>
+        <div class="f2">${field("p_first", "Imię", a.firstName)}${field("p_last", "Nazwisko", a.lastName)}
+          ${field("p_name", "Wyświetlana nazwa", a.name)}${field("p_phone", "Telefon", a.phone, "tel", 'placeholder="+48 …"')}
+          <div class="full">${field("p_email", "E-mail", a.email, "email")}</div>
+          <div class="full">${a.isAdmin || a.id === state.meId ? `<p class="hint">Rola WordPress: <b>${esc(a.wpRole)}</b> (zmiana tylko w WordPressie)</p>` : select("p_role", "Rola WordPress", Object.entries(state.wpRoles), a.wpRoleKey)}</div></div>
+        <div class="arow"><button type="button" class="ghost" id="resetPw">Wyślij link do zmiany hasła</button></div></section>
+      <section class="acard"><h4><span class="n">2</span>Dostęp i plan</h4>
+        <div class="f2">${select("plan", "Plan", [["", "—"], ["pilot", "Pilot / właściciel"], ["mechanic", "Mechanik"], ["school", "Szkoła lotnicza"], ["dealer", "Dealer"], ["service", "Serwis"], ["club", "Aeroklub (stary plan)"]], a.plan)}
+          ${field("proUntil", "Dostęp ręczny ważny do", a.proUntil, "date")}
+          ${field("maxAircraft", "Limit samolotów", a.maxAircraft, "number", 'min="0" max="999" placeholder="z planu / produktu"')}
+          ${field("maxTypes", "Limit własnych typów", a.maxTypes, "number", 'min="0" max="999" placeholder="z planu / produktu"')}</div>
+        <p class="hint">Puste daty i limity = bez limitu albo wartości z kupionego produktu.</p>
+        ${sw("pro", "Dostęp przyznany ręcznie", "klucz działa bez zakupu w sklepie (Pro)", a.pro)}
+        ${sw("blocked", "Zablokuj konto", "klucz przestaje działać w aplikacji, także przy zakupie", a.blocked, 'class="danger"')}
+        ${a.access ? `<p class="hint">Zakup WooCommerce: <b>${esc(PLAN[a.access.plan] || a.access.plan)}</b> ${a.access.until ? "do " + new Date(a.access.until * 1000).toISOString().slice(0, 10) : "bez limitu"} – liczy się niezależnie od ustawień powyżej.</p>` : ""}</section>
+      <section class="acard"><h4><span class="n">3</span>Możliwości konta</h4>
+        <div class="preset"><label><input type="checkbox" name="capsDefault" id="capsDefault" ${a.capsCustom ? "" : "checked"}><i>✓ według planu</i></label><button type="button" class="chipbtn" data-caps="all">wszystkie</button><button type="button" class="chipbtn" data-caps="none">żadne</button></div>
+        <div id="capsBox">${Object.entries(state.capsAll).map(([k, v]) => sw("cap_" + k, esc(v.split(" (")[0]), v.includes(" (") ? esc(v.slice(v.indexOf(" (") + 2).replace(/\)$/, "")) : "", (a.capsCustom || a.caps || []).includes(k), `data-cap="${k}"`)).join("")}</div>
+        <div style="margin-top:10px">${field("contactId", "Wizytówka firmy w katalogu (zapytania, edycja, statystyki)", a.contactId, "text", 'list="ahContacts" autocomplete="off" placeholder="wpisz nazwę i wybierz"')}</div>
+        <datalist id="ahContacts">${state.contactsBrief.map(c => `<option value="${esc(c.id)}">${esc(c.name + (c.city ? " – " + c.city : ""))}</option>`).join("")}</datalist></section>
+      <section class="acard"><h4><span class="n">4</span>Klucz aplikacji</h4>
+        ${a.keyFull ? `<div class="keybox"><code id="keyTxt">${esc(maskKey(a.keyFull))}</code><button type="button" class="ghost" id="keyShow">Pokaż</button><button type="button" class="ghost" id="keyCopy">Kopiuj</button></div>`
+          : a.key ? `<div class="keybox"><code>…${esc(a.keyHint)}</code><span class="hint" style="margin:0">starszy klucz, niewidoczny</span></div>` : '<div class="keybox"><span class="hint" style="margin:0">Brak klucza</span></div>'}
+        <div class="arow"><button type="button" class="ghost" id="newKey">${a.key ? "Nowy klucz" : "Generuj klucz"}</button>${a.key ? '<button type="button" class="ghost red" id="unlinkKey">Unieważnij</button>' : ""}</div>
+        <p class="hint">Ten sam klucz działa w Pilot Logbook i AeroHangar.</p>
+        <h4 style="margin-top:16px"><span class="n">5</span>Notatka</h4>
+        <input name="note" value="${esc(a.note)}" placeholder="widoczna tylko dla administracji" style="width:100%"></section>
+      <section class="acard full"><h4><span class="n">6</span>Zaplecze – tylko administracja i redaktorzy
+          <span class="hint" style="margin:0 0 0 auto;font-weight:400">${isAdminUser ? "administrator WordPressa – pełny dostęp" : wpStaff ? "rola " + esc(a.wpRole) + " – ustawienia działają" : "to konto: " + esc(a.wpRole) + " → bez dostępu (zaplecze tylko dla roli Administrator / Redaktor)"}</span></h4>
+        <div class="${wpStaff || isAdminUser ? "" : "dim"}">
+        ${isAdminUser ? "" : `<input type="hidden" name="panelRole" value="${esc(a.panelRole || "")}">
+        <div class="preset" id="rolePreset"><button type="button" class="chipbtn" data-role="">brak dostępu</button><button type="button" class="chipbtn" data-role="viewer">tylko podgląd</button><button type="button" class="chipbtn" data-role="editor">redaktor (edycja danych)</button><button type="button" class="chipbtn" disabled title="Administratora ustawia się w WordPressie">administrator</button></div>`}
+        <table class="perm">${rows.map(r => `<tr>${r.map(([k, n]) => `<td>${esc(n.split(" (")[0])}${n.includes("(") ? `<small>${esc(n.slice(n.indexOf("(") + 1, -1))}</small>` : ""}</td><td>${seg("sec_" + k, (a.panel || {})[k], SEG3)}</td>`).join("")}</tr>`).join("")}</table></div></section>
+    </div></div>`,
     async fd => {
       const data = { blocked: !!fd.get("blocked"), pro: !!fd.get("pro"), proUntil: fd.get("proUntil") || "", plan: fd.get("plan") || "",
         maxAircraft: fd.get("maxAircraft") === "" ? "" : +fd.get("maxAircraft"), maxTypes: fd.get("maxTypes") === "" ? "" : +fd.get("maxTypes"), panelRole: fd.get("panelRole") || (isAdminUser ? "admin" : ""), note: (fd.get("note") || "").trim() };
@@ -920,18 +995,36 @@ function editAccount(a) {
       data.panel = Object.fromEntries(Object.keys(state.panelSections || {}).map(k => [k, fd.get("sec_" + k) || ""]));
       await api("accounts", { body: { user: a.id, action: "profile", data: { name: fd.get("p_name"), email: fd.get("p_email"), firstName: fd.get("p_first"), lastName: fd.get("p_last"), phone: fd.get("p_phone"), wpRole: fd.get("p_role") || "" } } });
       await api("accounts", { body: { user: a.id, action: "save", data } });
-      status("Zapisano uprawnienia konta " + a.login + ".");
+      status("Zapisano konto " + a.login + ".");
       renderAccounts();
-    }, canDelete ? Object.assign(async () => { await api("accounts", { body: { user: a.id, action: "delete" } }); status("Usunięto konto " + a.login + "."); renderAccounts() }, { msg: `Usunąć konto ${a.login} (${a.email})? Zniknie z WordPressa razem z kopią danych AeroHangar i kluczem. Tego nie da się cofnąć.` }) : null);
-  const cd = $("#capsDefault"), planSel = $("#dlgForm").querySelector("select[name=plan]");
+    }, canDelete ? Object.assign(async () => { await api("accounts", { body: { user: a.id, action: "delete" } }); status("Usunięto konto " + a.login + "."); renderAccounts() }, { label: "Usuń konto", msg: `Usunąć konto ${a.login} (${a.email})? Zniknie z WordPressa razem z kopią danych AeroHangar i kluczem. Tego nie da się cofnąć.` }) : null,
+    { cls: "wide", saveLabel: "Zapisz zmiany" });
+  const form = $("#dlgForm"), cd = $("#capsDefault"), planSel = form.querySelector("select[name=plan]");
+  const capInputs = [...form.querySelectorAll("input[data-cap]")];
   const syncCaps = () => {
-    const box = $("#capsBox"); box.style.opacity = cd.checked ? .55 : 1;
-    if (cd.checked) { const def = state.planCaps[planSel.value || "pilot"] || []; box.querySelectorAll("input[data-cap]").forEach(i => { i.checked = def.includes(i.dataset.cap); i.disabled = true }); }
-    else box.querySelectorAll("input[data-cap]").forEach(i => i.disabled = false);
+    $("#capsBox").classList.toggle("dim", cd.checked);
+    if (cd.checked) { const def = state.planCaps[planSel.value || "pilot"] || []; capInputs.forEach(i => { i.checked = def.includes(i.dataset.cap); i.disabled = true }) }
+    else capInputs.forEach(i => i.disabled = false);
   };
   cd.onchange = syncCaps; planSel.onchange = syncCaps; syncCaps();
-  const rp = $("#resetPw");
-  if (rp) rp.onclick = async () => { await api("accounts", { body: { user: a.id, action: "resetpw" } }); status("Wysłano link do zmiany hasła na " + a.email + ".") };
+  form.querySelectorAll("button[data-caps]").forEach(b => b.onclick = () => { cd.checked = false; syncCaps(); capInputs.forEach(i => i.checked = b.dataset.caps === "all") });
+  const rp = $("#rolePreset");
+  if (rp) {
+    const hid = form.querySelector("input[name=panelRole]");
+    const mark = () => rp.querySelectorAll("button[data-role]").forEach(b => b.classList.toggle("on", b.dataset.role === hid.value));
+    rp.querySelectorAll("button[data-role]").forEach(b => b.onclick = () => {
+      hid.value = b.dataset.role; mark();
+      const lvl = { "": "", viewer: "view", editor: "edit" }[b.dataset.role];
+      Object.keys(state.panelSections || {}).forEach(k => { const v = DATA_SECS.includes(k) ? lvl : ""; const r = form.querySelector(`input[name="sec_${k}"][value="${v}"]`); if (r) r.checked = true });
+    });
+    mark();
+  }
+  const ks = $("#keyShow");
+  if (ks) ks.onclick = () => { const t = $("#keyTxt"), on = ks.textContent === "Pokaż"; t.textContent = on ? a.keyFull : maskKey(a.keyFull); ks.textContent = on ? "Ukryj" : "Pokaż" };
+  const kc = $("#keyCopy");
+  if (kc) kc.onclick = () => { navigator.clipboard?.writeText(a.keyFull); kc.textContent = "✓ skopiowano"; setTimeout(() => kc.textContent = "Kopiuj", 1500) };
+  const rpw = $("#resetPw");
+  if (rpw) rpw.onclick = async () => { await api("accounts", { body: { user: a.id, action: "resetpw" } }); status("Wysłano link do zmiany hasła na " + a.email + ".") };
   const nk = $("#newKey");
   if (nk) nk.onclick = async () => { if (a.key && !confirm("Nowy klucz? Stary przestanie działać w obu aplikacjach.")) return; await api("accounts", { body: { user: a.id, action: "newkey" } }); $("#dlg").close(); status("Klucz wygenerowany dla " + a.login + "."); renderAccounts() };
   const u = $("#unlinkKey");
