@@ -362,10 +362,10 @@ function renderTabs() {
     ["Kontakty", Object.keys(CGROUPS).filter(g => !(state.noExaminers && CGROUPS[g].file === "examiners")).map(g => [g, CGROUPS[g].name, count(g)])],
     ["Zarabianie", [["partners", "Partnerzy", partners().filter(isActive).length], ["requests", "Zapytania serwisowe", state.reqCount, state.reqCount > 0], ["sponsor", "Sponsor / baner", (state.data.sponsor?.banners || []).length]]],
     ["Użytkownicy aplikacji", [["subs", "Zgłoszenia", state.subCount, state.subCount > 0], ["stats", "Statystyki"], ["installs", "Instalacje i Pro"]]],
-    ...(window.AH_WP ? [["Konta", [["accounts", "Konta użytkowników"]]]] : []),
+    ...(window.AH_WP ? [["Konta", [["accounts", "Konta użytkowników"], ...(state.user?.role === "admin" ? [["fleetall", "Wszystkie samoloty", state.fleetCount]] : [])]]] : []),
     ["System", [["history", "Historia i kopie"], ...(state.user?.role === "admin" ? [...(window.AH_WP ? [] : [["users", "Konta panelu"]]), ["settings", "Ustawienia"]] : [])]],
   ];
-  groups.forEach(g => g[1] = g[1].filter(([k]) => canSee(k) && !(isClient() && ["home", "accounts", "settings", "users"].includes(k))));
+  groups.forEach(g => g[1] = g[1].filter(([k]) => canSee(k) && !(isClient() && ["home", "accounts", "fleetall", "settings", "users"].includes(k))));
   for (let i = groups.length - 1; i >= 0; i--) if (!groups[i][1].length) groups.splice(i, 1);
   if (EMBED) {
     // inside wp-admin the WordPress menu chooses the section; here only its sub-pages (e.g. contact lists)
@@ -1081,6 +1081,57 @@ async function accAircraft(a, j) {
   $("#acAdd").onclick = () => open(null);
 }
 
+// All aircraft of all accounts (administrator): search, edit in place, add to any account.
+async function renderFleetAll(j) {
+  const v = $("#view");
+  if (!j) { v.innerHTML = '<p class="hint">Wczytywanie samolotów…</p>'; j = await api("fleet_all") }
+  state.fleetAll = j; state.fleetCount = j.aircraft.length;
+  const q = (state.fleetQ || "").toLowerCase();
+  const list = j.aircraft.filter(x => !q || [x.reg, x.reg.replace("-", ""), x.typeName, x.owner, x.login, x.serial, x.engineSerial].join(" ").toLowerCase().includes(q));
+  const opts = sel => j.types.map(([id, n]) => `<option value="${esc(id)}" ${id === sel ? "selected" : ""}>${esc(n)}</option>`).join("");
+  const form = (x = {}) => `<div class="acform" data-aid="${esc(x.id || "")}" data-uid="${x.uid || ""}"><div class="f4">
+      ${x.id ? "" : `<label class="w2">Konto właściciela<select data-o="uid"><option value="">— wybierz konto —</option>${j.owners.map(([id, n, l]) => `<option value="${id}">${esc(n)} (${esc(l)})</option>`).join("")}</select></label>`}
+      <label>Rejestracja<input data-f="reg" value="${esc(x.reg || "")}" placeholder="SP-ABCD"></label>
+      <label class="w2">Typ<select data-f="type"><option value="">— wybierz —</option>${opts(x.type)}</select></label>
+      <label>Nalot [h]<input data-f="hours" type="number" step="0.1" min="0" value="${esc(x.hours ?? "")}"></label>
+      <label>Nr seryjny płatowca<input data-f="serial" value="${esc(x.serial || "")}"></label>
+      <label>Nr seryjny silnika<input data-f="engineSerial" value="${esc(x.engineSerial || "")}"></label>
+      <label>Rok produkcji<input data-f="year" type="number" min="1900" max="2100" value="${esc(x.year || "")}"></label></div>
+      <div class="arow"><button type="button" class="acsave">${x.id ? "Zapisz samolot" : "Dodaj samolot"}</button><button type="button" class="ghost accancel">Anuluj</button><span class="hint acerr" style="color:#c62828;margin:0"></span></div></div>`;
+  v.innerHTML = `<div class="card">
+    <div class="row" style="align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+      <h2 class="sec" style="margin:0">Wszystkie samoloty <span class="chip">${j.aircraft.length}</span></h2><span style="flex:1"></span>
+      <input id="fq" placeholder="Szukaj: rejestracja, typ, właściciel, nr seryjny…" value="${esc(state.fleetQ || "")}" style="min-width:280px;flex:0 1 380px">
+      <button type="button" id="faAdd">+ Dodaj samolot</button></div>
+    <div id="faSlot"></div>
+    ${list.length ? `<table class="actbl" style="width:100%"><tr><th>Rejestracja</th><th>Typ</th><th>Nalot</th><th class="hide-sm">Rok</th><th class="hide-sm">Nr seryjny</th><th>Właściciel</th><th></th></tr>
+      ${list.map(x => `<tr data-row="${esc(x.uid + ":" + x.id)}"><td><b>${esc(x.reg)}</b></td><td>${esc(x.typeName)}</td><td class="nowrap">${x.hours != null && x.hours !== "" ? esc(String(x.hours).replace(".", ",")) + " h" : "—"}</td><td class="hide-sm">${esc(x.year || "—")}</td><td class="hide-sm">${esc(x.serial || "—")}</td>
+        <td>${esc(x.owner)} <span class="hint" style="margin:0">${esc(x.login)}</span></td>
+        <td class="nowrap" style="text-align:right"><button type="button" class="ghost faedit" data-k="${esc(x.uid + ":" + x.id)}">✎ Edytuj</button></td></tr>`).join("")}</table>`
+      : `<p class="hint">${j.aircraft.length ? "Nic nie pasuje do wyszukiwania." : "W systemie nie ma jeszcze samolotów."}</p>`}
+    <p class="hint">Zmiany zapisują się od razu; telefon właściciela pobierze je przy następnej synchronizacji.</p></div>`;
+  const fq = $("#fq"); let t;
+  fq.oninput = () => { clearTimeout(t); t = setTimeout(() => { state.fleetQ = fq.value; const pos = fq.selectionStart; renderFleetAll(j); const n = $("#fq"); n.focus(); n.setSelectionRange(pos, pos) }, 200) };
+  const open = x => {
+    v.querySelectorAll(".acform").forEach(f => f.remove()); v.querySelectorAll("tr.acopen").forEach(r => r.remove());
+    let host;
+    if (x) { const r = v.querySelector(`tr[data-row="${CSS.escape(x.uid + ":" + x.id)}"]`); const tr = document.createElement("tr"); tr.className = "acopen"; tr.innerHTML = `<td colspan="7">${form(x)}</td>`; r.after(tr); host = tr }
+    else { $("#faSlot").innerHTML = form(); host = $("#faSlot") }
+    const f = host.querySelector(".acform"); (f.querySelector("select[data-o]") || f.querySelector("input")).focus();
+    f.querySelector(".accancel").onclick = () => { f.closest("tr.acopen")?.remove(); f.remove() };
+    f.querySelector(".acsave").onclick = async e => {
+      const uid = +(f.dataset.uid || f.querySelector("select[data-o]")?.value || 0);
+      if (!uid) { f.querySelector(".acerr").textContent = "Wybierz konto właściciela."; return }
+      const data = Object.fromEntries([...f.querySelectorAll("[data-f]")].map(i => [i.dataset.f, i.value.trim()]));
+      e.target.disabled = true;
+      try { await api("accounts", { body: { user: uid, action: "aircraft_save", aid: f.dataset.aid, data } }); status((f.dataset.aid ? "Zapisano samolot " : "Dodano samolot ") + data.reg.toUpperCase() + "."); renderFleetAll() }
+      catch (err) { f.querySelector(".acerr").textContent = String(err.message || err).replace(/^\d{3}\s*/, ""); e.target.disabled = false }
+    };
+  };
+  v.querySelectorAll(".faedit").forEach(b => b.onclick = () => open(j.aircraft.find(x => x.uid + ":" + x.id === b.dataset.k)));
+  $("#faAdd").onclick = () => open(null);
+}
+
 // ---------------------------------------------------------------- installations: manual Pro, reset
 async function renderInstalls() {
   const v = $("#view");
@@ -1238,6 +1289,7 @@ function render(keepFocus) {
   if (state.tab === "stats") { renderStats().catch(e => status(e.message, false)); return }
   if (state.tab === "installs") { renderInstalls().catch(e => status(e.message, false)); return }
   if (state.tab === "accounts") { renderAccounts().catch(e => status(e.message, false)); return }
+  if (state.tab === "fleetall") { renderFleetAll().catch(e => status(e.message, false)); return }
   if (state.tab === "news") { v.innerHTML = renderNews(); hookSearch(() => editNews(null)); v.querySelectorAll("tr.item").forEach(r => r.onclick = () => editNews(state.data.news.messages.find(n => n.id === r.dataset.id))) }
   if (state.tab === "history") { renderHistory().catch(e => status(e.message, false)); return }
   if (state.tab === "users") { renderUsers().catch(e => status(e.message, false)); return }

@@ -409,6 +409,27 @@ function ah_api_dispatch(): void
     
         // ------------------------------------------------------------ panel: pilot accounts (one key for AeroHangar and Pilot Logbook)
     
+        // all aircraft of all accounts – administrator only (edit through 'accounts' → aircraft_save)
+        case 'fleet_all':
+            $u = ah_require_login();
+            if ($u['role'] !== 'admin') ah_out(403, ['error' => 'admin only']);
+            $rows = []; $types = []; $owners = [];
+            foreach (get_users(['fields' => ['ID', 'display_name', 'user_login', 'user_email'], 'number' => 3000, 'orderby' => 'display_name']) as $w) {
+                $owners[] = [(int)$w->ID, $w->display_name ?: $w->user_login, $w->user_login];
+                $s = ah_state_get((int)$w->ID);
+                if (!is_array($s) || empty($s['aircraft'])) continue;
+                $cat = ah_mx_catalog($s)['types'];
+                foreach ($cat as $id => $t) $types[$id] = (string)($t['name'] ?? $id);
+                foreach ((array)$s['aircraft'] as $a) if (is_array($a) && isset($a['id'])) $rows[] = ['id' => $a['id'], 'reg' => (string)($a['registration'] ?? ''),
+                    'type' => (string)($a['typeId'] ?? ''), 'typeName' => (string)($cat[$a['typeId'] ?? '']['name'] ?? ($a['typeId'] ?? '')), 'serial' => (string)($a['serial'] ?? ''),
+                    'engineSerial' => (string)($a['engineSerial'] ?? ''), 'year' => $a['yearBuilt'] ?? '', 'hours' => $a['hours'] ?? 0,
+                    'uid' => (int)$w->ID, 'owner' => $w->display_name ?: $w->user_login, 'login' => $w->user_login];
+            }
+            if (!$types) foreach (ah_mx_catalog([])['types'] as $id => $t) $types[$id] = (string)($t['name'] ?? $id);
+            asort($types, SORT_NATURAL | SORT_FLAG_CASE);
+            usort($rows, fn($x, $y) => strcasecmp($x['reg'], $y['reg']));
+            ah_out(200, ['aircraft' => $rows, 'types' => array_map(null, array_keys($types), array_values($types)), 'owners' => $owners]);
+
         case 'accounts':
             $u = ah_require_login();
             if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($body['action'] ?? '') === 'create') {
