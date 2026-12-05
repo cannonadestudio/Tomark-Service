@@ -248,28 +248,28 @@ add_filter('cannonade_offer_html', function ($html, $uid) {
         $num = fmod($price, 1.0) ? number_format($price, 2, ',', ' ') : number_format($price, 0, ',', ' ');
         $tax = wc_tax_enabled() ? (wc_prices_include_tax() ? 'brutto' : '+ VAT') : '';
         $free = $price <= 0;
-        $tiles .= '<div class="ahb-t' . ($free ? ' free' : '') . '">'
-            . '<div class="ahb-ic">' . ($icons[$plan] ?? '✈') . '</div>'
-            . '<div class="ahb-n">' . esc_html($name) . '</div>'
-            . '<div class="ahb-p">' . ($free ? '<span class="v">0 zł</span><span class="u">bezpłatnie</span>'
+        $tiles .= '<div class="ahpl-t' . ($free ? ' free' : '') . '">'
+            . '<div class="ahpl-ic">' . ($icons[$plan] ?? '✈') . '</div>'
+            . '<div class="ahpl-n">' . esc_html($name) . '</div>'
+            . '<div class="ahpl-p">' . ($free ? '<span class="v">0 zł</span><span class="u">bezpłatnie</span>'
                 : '<span class="v">' . esc_html($num) . ' zł</span><span class="u">/ miesiąc' . ($tax ? ' ' . esc_html($tax) : '') . '</span>') . '</div>'
-            . '<div class="ahb-l">' . esc_html($limit) . '</div>'
+            . '<div class="ahpl-l">' . esc_html($limit) . '</div>'
             . '<ul>' . implode('', array_map(fn($x) => '<li>' . esc_html($x) . '</li>', $perks[$plan] ?? $perks['pilot'])) . '</ul>'
-            . '<a class="ahb-b" href="' . esc_url(add_query_arg('ah_buy', $p->get_id(), home_url('/'))) . '">' . ($free ? 'Aktywuj za darmo' : 'Wybierz plan') . '</a>'
+            . '<a class="ahpl-b" href="' . esc_url(add_query_arg('ah_buy', $p->get_id(), home_url('/'))) . '">' . ($free ? 'Aktywuj za darmo' : 'Wybierz plan') . '</a>'
             . '</div>';
     }
     if (!$tiles) return $html;
-    $css = '<style>.ahb-info{margin:14px 0 4px;line-height:1.6}.ahb{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin:12px 0 6px;align-items:stretch}'
-        . '.ahb-t{display:flex;flex-direction:column;border:1px solid #DDE3EB;border-radius:16px;padding:16px;background:#fff;transition:box-shadow .15s,transform .15s}'
-        . '.ahb-t:hover{box-shadow:0 10px 26px rgba(11,42,91,.12);transform:translateY(-2px)}.ahb-t.free{border-color:#9BD1AE;background:linear-gradient(180deg,#F1FAF4,#fff 60%)}'
-        . '.ahb-ic{width:38px;height:38px;border-radius:12px;background:#E6EEF8;display:flex;align-items:center;justify-content:center;font-size:19px;margin-bottom:10px}'
-        . '.ahb-n{font-weight:800;color:#0B2A5B;font-size:1.05em;line-height:1.3;min-height:2.6em}'
-        . '.ahb-p{margin:6px 0 2px;display:flex;flex-direction:column}.ahb-p .v{font-size:1.9em;font-weight:900;color:#0B2A5B;line-height:1.1;letter-spacing:-.5px}.ahb-t.free .ahb-p .v{color:#1B7A3D}.ahb-p .u{font-size:.82em;color:#6B7686}'
-        . '.ahb-l{display:inline-block;align-self:flex-start;margin:8px 0;padding:3px 10px;border-radius:999px;background:#FFF4CC;color:#5A4500;font-size:.82em;font-weight:700}'
-        . '.ahb-t ul{list-style:none;margin:0 0 14px;padding:0;font-size:.86em;color:#3A4556;flex:1}.ahb-t li{padding:3px 0 3px 20px;position:relative;line-height:1.35}.ahb-t li:before{content:"✓";position:absolute;left:0;color:#1E56AE;font-weight:900}'
-        . '.ahb-b{display:block;text-align:center;background:#0B2A5B;color:#fff!important;border-radius:999px;padding:9px 12px;font-weight:700;text-decoration:none!important}.ahb-b:hover{background:#1E56AE}.ahb-t.free .ahb-b{background:#1B7A3D}'
+    $css = '<style>.ahpl-info{margin:14px 0 4px;line-height:1.6}.ahpl{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin:12px 0 6px;align-items:stretch}'
+        . '.ahpl-t{display:flex;flex-direction:column;border:1px solid #DDE3EB;border-radius:16px;padding:16px;background:#fff;transition:box-shadow .15s,transform .15s}'
+        . '.ahpl-t:hover{box-shadow:0 10px 26px rgba(11,42,91,.12);transform:translateY(-2px)}.ahpl-t.free{border-color:#9BD1AE;background:linear-gradient(180deg,#F1FAF4,#fff 60%)}'
+        . '.ahpl-ic{width:38px;height:38px;border-radius:12px;background:#E6EEF8;display:flex;align-items:center;justify-content:center;font-size:19px;margin-bottom:10px}'
+        . '.ahpl-n{font-weight:800;color:#0B2A5B;font-size:1.05em;line-height:1.3;min-height:2.6em}'
+        . '.ahpl-p{margin:6px 0 2px;display:flex;flex-direction:column}.ahpl-p .v{font-size:1.9em;font-weight:900;color:#0B2A5B;line-height:1.1;letter-spacing:-.5px}.ahpl-t.free .ahpl-p .v{color:#1B7A3D}.ahpl-p .u{font-size:.82em;color:#6B7686}'
+        . '.ahpl-l{display:inline-block;align-self:flex-start;margin:8px 0;padding:3px 10px;border-radius:999px;background:#FFF4CC;color:#5A4500;font-size:.82em;font-weight:700}'
+        . '.ahpl-t ul{list-style:none!important;margin:0 0 14px!important;padding:0!important;font-size:.86em;color:#3A4556;flex:1}.ahpl-t li{list-style:none!important;margin:0!important;padding:3px 0 3px 20px!important;position:relative;line-height:1.35}.ahpl-t li::marker{content:""}.ahpl-t li:before{content:"✓";position:absolute;left:0;color:#1E56AE;font-weight:900}'
+        . '.ahpl a.ahpl-b,.ahp .ahpl a.ahpl-b{display:block;text-align:center;background:#0B2A5B!important;color:#fff!important;border-radius:999px;padding:9px 12px;font-weight:700;text-decoration:none!important;opacity:1!important}.ahpl a.ahpl-b:hover{background:#1E56AE!important}.ahpl .ahpl-t.free a.ahpl-b{background:#1B7A3D!important}'
         . '</style>';
-    return $html . $css . '<p class="ahb-info"><b>Aplikacja AeroHangar jest bezpłatna dla jednego samolotu.</b> Za kolejne samoloty dopłacasz: właściciel samolotu może mieć maksymalnie 3 samoloty, a mechanik, szkoła lotnicza, dealer i serwis – bez limitu.</p><div class="ahb">' . $tiles . '</div>';
+    return $html . $css . '<p class="ahpl-info"><b>Aplikacja AeroHangar jest bezpłatna dla jednego samolotu.</b> Za kolejne samoloty dopłacasz: właściciel samolotu może mieć maksymalnie 3 samoloty, a mechanik, szkoła lotnicza, dealer i serwis – bez limitu.</p><div class="ahpl">' . $tiles . '</div>';
 }, 10, 2);
 
 /**

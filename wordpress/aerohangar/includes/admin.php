@@ -115,7 +115,7 @@ function aerohangar_products_box(): void
     echo '<h2>Sprzedaż dostępu – produkty WooCommerce</h2>';
     if (!class_exists('WooCommerce')) { echo '<p>Zainstaluj i włącz WooCommerce, żeby sprzedawać abonamenty.</p>'; return; }
     $msg = [];
-    if (!empty($_POST['ah_products']) && check_admin_referer('ah_products')) $msg = ah_create_products();
+    if (!empty($_POST['ah_products']) && check_admin_referer('ah_products')) { $msg = ah_create_products(); ah_product_images(); }
     if ($msg) echo '<div class="notice notice-success inline"><p>' . implode('<br>', array_map('esc_html', $msg)) . '</p></div>';
     $subs = class_exists('WC_Product_Subscription');
     if (!$subs) {

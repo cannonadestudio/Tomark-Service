@@ -243,3 +243,34 @@ register_activation_hook(AEROHANGAR_DIR . '/aerohangar.php', function () {
     add_rewrite_endpoint('aerohangar', EP_ROOT | EP_PAGES);
     flush_rewrite_rules();
 });
+
+/**
+ * Product pictures: the AeroHangar plans that have no image get the plugin's own graphic (assets/products/*.jpg),
+ * added once to the media library. A picture chosen by hand in WooCommerce is never replaced.
+ */
+function ah_product_images(): int
+{
+    if (!function_exists('wc_get_product')) return 0;
+    $n = 0;
+    foreach ((array)get_option('aerohangar_products', []) as $plan => $id) {
+        $id = (int)$id;
+        $file = AEROHANGAR_DIR . '/assets/products/aerohangar-' . sanitize_key((string)$plan) . '.jpg';
+        if (!$id || get_post_type($id) !== 'product' || has_post_thumbnail($id) || !is_file($file)) continue;
+        $up = wp_upload_bits(basename($file), null, (string)file_get_contents($file));
+        if (!empty($up['error'])) continue;
+        $att = wp_insert_attachment(['post_mime_type' => 'image/jpeg', 'post_title' => get_the_title($id), 'post_status' => 'inherit'], $up['file'], $id);
+        if (!$att || is_wp_error($att)) continue;
+        require_once ABSPATH . 'wp-admin/includes/image.php';
+        wp_update_attachment_metadata($att, wp_generate_attachment_metadata($att, $up['file']));
+        update_post_meta($att, '_wp_attachment_image_alt', get_the_title($id));
+        set_post_thumbnail($id, $att);
+        $n++;
+    }
+    return $n;
+}
+add_action('admin_init', function () {
+    if (!current_user_can('manage_options') || get_option('aerohangar_product_images') === AEROHANGAR_VERSION) return;
+    update_option('aerohangar_product_images', AEROHANGAR_VERSION, false);
+    $n = ah_product_images();
+    if ($n) ah_log(wp_get_current_user()->user_login, "product images added: $n");
+});

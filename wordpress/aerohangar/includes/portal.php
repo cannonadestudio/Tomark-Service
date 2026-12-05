@@ -285,7 +285,8 @@ function ah_portal_html(): string
             $acc = ah_access_active($uid) ? ah_access($uid) : null;
             $h .= '<div class="ahp-card"><h3>Status</h3>';
             if ($perm['blocked']) $h .= '<p class="bad"><b>Konto zablokowane przez administratora.</b></p>';
-            elseif (!ah_has_access($uid)) $h .= '<p class="bad"><b>Brak aktywnego dostępu.</b> ' . esc_html(cannonade_t('paid_only')) . '</p>' . ah_lic_form_html() . apply_filters('cannonade_offer_html', '', $uid);
+            elseif (!ah_has_access($uid)) $h .= '<p class="bad"><b>Brak aktywnego dostępu.</b> ' . esc_html(cannonade_t('paid_only')) . '</p>' . ah_lic_form_html()
+                . (($offer = apply_filters('cannonade_offer_html', '', $uid)) ? '</div><div class="ahp-card"><h3>Cennik – wybierz plan</h3>' . $offer : '');
             else {
                 $h .= '<p class="ok"><b>Dostęp aktywny</b>' . ($acc ? ' – ' . ((int)$acc['until'] === 0 ? 'bez limitu czasu' : 'do ' . esc_html(wp_date('Y-m-d', (int)$acc['until']))) : '') . '</p>';
                 $h .= '<table><tr><td>Plan</td><td>' . esc_html(ah_plans()[$perm['plan']] ?? ($perm['plan'] ?: '—')) . '</td></tr>'
