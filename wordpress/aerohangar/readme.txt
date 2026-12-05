@@ -2,7 +2,7 @@
 Contributors: Cannonade Łukasz Bełdowski
 Requires at least: 6.2
 Requires PHP: 8.1
-Stable tag: 1.24.1
+Stable tag: 1.25.0
 License: GPLv2 or later
 
 Serwer aplikacji AeroHangar w WordPressie + konta pilotów (Konto Cannonade: jeden klucz dla AeroHangar i Pilot Logbook) + sprzedaż dostępu przez WooCommerce.
@@ -31,6 +31,9 @@ UWAGA (Google Play): w aplikacji z Google Play nie umieszczaj linków ani przyci
 Publiczne: wp-content/uploads/aerohangar/data/*.json. Prywatne: tabela {prefix}aerohangar_store w bazie WordPressa (kopia bazy = kopia wszystkiego).
 
 == Changelog ==
+= 1.25.0 =
+* Nowe typy kont WordPress: Mechanik, Serwis, Dealer, Szkoła lotnicza (dostają też rolę Pilot z Pilot Logbook – logowanie w obu aplikacjach bez zmian). Wybór roli przy koncie ustawia pasujący plan.
+
 = 1.24.1 =
 * Edycja konta: rola WordPress wyświetlana po polsku (np. „Pilot” zamiast plb_pilot).
 

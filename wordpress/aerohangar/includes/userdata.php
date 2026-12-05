@@ -178,7 +178,7 @@ function ah_accounts_list(string $q = ''): array
         $out[] = ['id' => $u->ID, 'login' => $u->user_login, 'name' => $u->display_name, 'email' => $u->user_email,
             'firstName' => (string)$u->first_name, 'lastName' => (string)$u->last_name, 'wpRoleKey' => (string)($u->roles[0] ?? ''),
             'phone' => (string)get_user_meta($u->ID, 'billing_phone', true), 'isAdmin' => user_can($u->ID, 'manage_options'),
-            'registered' => substr($u->user_registered, 0, 10), 'wpRole' => implode(', ', $u->roles),
+            'registered' => substr($u->user_registered, 0, 10), 'wpRole' => implode(', ', array_map(fn($r) => translate_user_role(wp_roles()->role_names[$r] ?? $r), $u->roles)),
             'key' => (bool)get_user_meta($u->ID, 'cannonade_key_hash', true), 'keyHint' => (string)get_user_meta($u->ID, 'cannonade_key_hint', true), 'keyFull' => cannonade_key_plain($u->ID),
             'lastSeen' => (int)get_user_meta($u->ID, 'cannonade_last_seen', true), 'lastSync' => (int)get_user_meta($u->ID, 'aerohangar_state_time', true),
             'aircraft' => (int)get_user_meta($u->ID, 'aerohangar_aircraft', true),
@@ -330,6 +330,22 @@ function ah_plan_limit_text(string $plan): string
 
 // ---------------------------------------------------------------- WordPress account data (panel → Konta użytkowników)
 
+/**
+ * Account types for companies and professionals: Mechanik, Serwis, Dealer, Szkoła lotnicza. Same rights as a pilot
+ * (only "read"); each of them is also given the Pilot Logbook role (plb_pilot), so the account still logs in to
+ * Pilot Logbook, appears in its account list and never sees the WordPress dashboard.
+ */
+const AH_ROLES = ['ah_mechanic' => 'Mechanik', 'ah_service' => 'Serwis', 'ah_dealer' => 'Dealer', 'ah_school' => 'Szkoła lotnicza'];
+add_action('init', function () {
+    foreach (AH_ROLES as $k => $n) if (!get_role($k)) add_role($k, $n, ['read' => true]);
+});
+
+function ah_set_wp_role(WP_User $x, string $role): void
+{
+    $x->set_role($role);
+    if (isset(AH_ROLES[$role]) && get_role('plb_pilot')) $x->add_role('plb_pilot');
+}
+
 /** WordPress roles the panel may give (administrators are changed only in wp-admin). */
 function ah_wp_roles(): array
 {
@@ -353,8 +369,7 @@ function ah_account_profile(int $uid, array $b, string $by)
     if (is_wp_error($r)) return $r;
     $role = sanitize_key((string)($b['wpRole'] ?? ''));
     if ($role !== '' && isset(ah_wp_roles()[$role]) && !user_can($uid, 'manage_options') && $uid !== get_current_user_id()) {
-        $x = new WP_User($uid);
-        $x->set_role($role);
+        ah_set_wp_role(new WP_User($uid), $role);
     }
     if (function_exists('WC') && isset($b['phone'])) update_user_meta($uid, 'billing_phone', sanitize_text_field((string)$b['phone']));
     ah_log($by, "account #$uid ({$u->user_login}): profile " . wp_json_encode(['email' => $email, 'name' => $display, 'role' => $role]));
@@ -389,6 +404,7 @@ function ah_account_create(array $b, string $by)
     $uid = wp_insert_user(['user_login' => $login, 'user_email' => $email, 'user_pass' => wp_generate_password(24),
         'display_name' => sanitize_text_field((string)($b['name'] ?? '')) ?: $login, 'role' => $role]);
     if (is_wp_error($uid)) return $uid;
+    if (isset(AH_ROLES[$role])) ah_set_wp_role(new WP_User($uid), $role);
     if (!empty($b['sendLink'])) wp_new_user_notification($uid, null, 'user');
     ah_log($by, "account #$uid ($login, $email) created in the panel");
     return (int)$uid;

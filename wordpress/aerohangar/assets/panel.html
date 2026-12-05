@@ -937,7 +937,7 @@ function editAccount(a) {
   const isAdminUser = a.panelRole === "admin";
   const canDelete = !a.isAdmin && a.id !== state.meId;
   const wpStaff = ["administrator", "editor"].includes(a.wpRoleKey);
-  const roleName = (state.wpRoles || {})[a.wpRoleKey] || a.wpRole || "";
+  const roleName = a.wpRole || (state.wpRoles || {})[a.wpRoleKey] || "";
   const sw = (name, title, sub, on, extra = "") => `<label class="sw"><input type="checkbox" name="${name}" ${on ? "checked" : ""} ${extra}><span class="tg"></span><span class="swt">${title}${sub ? `<small>${sub}</small>` : ""}</span></label>`;
   const seg = (name, val, opts) => `<span class="seg">${opts.map(([v, n]) => `<label><input type="radio" name="${name}" value="${v}" ${String(val || "") === v ? "checked" : ""}><i>${n}</i></label>`).join("")}</span>`;
   const today = new Date().toISOString().slice(0, 10);
@@ -1008,6 +1008,10 @@ function editAccount(a) {
     else capInputs.forEach(i => i.disabled = false);
   };
   cd.onchange = syncCaps; planSel.onchange = syncCaps; syncCaps();
+  // choosing the WordPress role Mechanik / Serwis / Dealer / Szkoła also picks the matching plan (can be changed)
+  const ROLE_PLAN = { plb_pilot: "pilot", ah_mechanic: "mechanic", ah_service: "service", ah_dealer: "dealer", ah_school: "school" };
+  const roleSel = form.querySelector("select[name=p_role]");
+  if (roleSel) { let prev = roleSel.value; roleSel.onchange = () => { const want = ROLE_PLAN[roleSel.value]; if (want && (!planSel.value || planSel.value === ROLE_PLAN[prev])) { planSel.value = want; syncCaps() } prev = roleSel.value } }
   form.querySelectorAll("button[data-caps]").forEach(b => b.onclick = () => { cd.checked = false; syncCaps(); capInputs.forEach(i => i.checked = b.dataset.caps === "all") });
   const rp = $("#rolePreset");
   if (rp) {
