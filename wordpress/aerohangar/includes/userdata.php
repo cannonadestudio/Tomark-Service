@@ -114,6 +114,14 @@ function ah_panel_role(WP_User $u): string
     return '';
 }
 
+/** Number of aircraft on the account – from the saved app data (the phone's count is only updated when it syncs). */
+function ah_account_ac_count(int $uid): int
+{
+    $s = function_exists('ah_state_get') ? ah_state_get($uid) : null;
+    if (is_array($s)) return count(array_filter((array)($s['aircraft'] ?? []), 'is_array'));
+    return (int)get_user_meta($uid, 'aerohangar_aircraft', true);
+}
+
 /** Saves the administrator's settings for one account (panel). */
 function ah_account_save(int $uid, array $b, string $by): void
 {
@@ -181,7 +189,7 @@ function ah_accounts_list(string $q = ''): array
             'registered' => substr($u->user_registered, 0, 10), 'wpRole' => implode(', ', array_map(fn($r) => translate_user_role(wp_roles()->role_names[$r] ?? $r), $u->roles)),
             'key' => (bool)get_user_meta($u->ID, 'cannonade_key_hash', true), 'keyHint' => (string)get_user_meta($u->ID, 'cannonade_key_hint', true), 'keyFull' => cannonade_key_plain($u->ID),
             'lastSeen' => (int)get_user_meta($u->ID, 'cannonade_last_seen', true), 'lastSync' => (int)get_user_meta($u->ID, 'aerohangar_state_time', true),
-            'aircraft' => (int)get_user_meta($u->ID, 'aerohangar_aircraft', true),
+            'aircraft' => ah_account_ac_count($u->ID),
             'blocked' => (bool)get_user_meta($u->ID, 'aerohangar_blocked', true), 'pro' => (bool)get_user_meta($u->ID, 'aerohangar_pro', true),
             'proUntil' => $until ? gmdate('Y-m-d', $until) : '', 'plan' => (string)get_user_meta($u->ID, 'aerohangar_plan', true),
             'maxAircraft' => ($max === '' || $max === false) ? '' : (int)$max,

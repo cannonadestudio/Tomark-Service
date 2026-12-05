@@ -107,6 +107,10 @@ button.pub.on{background:var(--teal)}
 button.pub.off{background:#b9b3c4}
 .small input{width:100%}
 /* account editor */
+table.actbl{font-size:14px}table.actbl th{font-size:12px;color:#7A8595;font-weight:700}table.actbl td{vertical-align:middle}
+.acform{background:#F7F9FC;border:1px solid var(--line);border-radius:12px;padding:12px;margin:6px 0}
+.acform .f4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.acform .w2{grid-column:span 2}
+@media (max-width:760px){.acform .f4{grid-template-columns:1fr 1fr}}
 dialog.wide{max-width:1040px;background:#F2F4F8;padding:16px}
 dialog.wide .dfoot{position:sticky;bottom:-16px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:14px 0 -2px;box-shadow:0 -4px 14px rgba(11,42,91,.08)}
 dialog.wide .dfoot button{border-radius:999px;font-weight:700}
@@ -987,6 +991,7 @@ function editAccount(a) {
         ${isAdminUser ? "" : `<input type="hidden" name="panelRole" value="${esc(a.panelRole || "")}">
         <div class="preset" id="rolePreset"><button type="button" class="chipbtn" data-role="">brak dostępu</button><button type="button" class="chipbtn" data-role="viewer">tylko podgląd</button><button type="button" class="chipbtn" data-role="editor">redaktor (edycja danych)</button><button type="button" class="chipbtn" disabled title="Administratora ustawia się w WordPressie">administrator</button></div>`}
         <table class="perm">${rows.map(r => `<tr>${r.map(([k, n]) => `<td>${esc(n.split(" (")[0])}${n.includes("(") ? `<small>${esc(n.slice(n.indexOf("(") + 1, -1))}</small>` : ""}</td><td>${seg("sec_" + k, (a.panel || {})[k], SEG3)}</td>`).join("")}</tr>`).join("")}</table></div></section>
+      <section class="acard full" id="accAc"><h4><span class="n">7</span>Samoloty na koncie <span class="hint" id="accAcInfo" style="margin:0 0 0 auto;font-weight:400"></span></h4><div id="accAcBody" class="hint">Wczytywanie…</div></section>
     </div></div>`,
     async fd => {
       const data = { blocked: !!fd.get("blocked"), pro: !!fd.get("pro"), proUntil: fd.get("proUntil") || "", plan: fd.get("plan") || "",
@@ -1024,6 +1029,7 @@ function editAccount(a) {
     });
     mark();
   }
+  accAircraft(a);
   const ks = $("#keyShow");
   if (ks) ks.onclick = () => { const t = $("#keyTxt"), on = ks.textContent === "Pokaż"; t.textContent = on ? a.keyFull : maskKey(a.keyFull); ks.textContent = on ? "Ukryj" : "Pokaż" };
   const kc = $("#keyCopy");
@@ -1034,6 +1040,45 @@ function editAccount(a) {
   if (nk) nk.onclick = async () => { if (a.key && !confirm("Nowy klucz? Stary przestanie działać w obu aplikacjach.")) return; await api("accounts", { body: { user: a.id, action: "newkey" } }); $("#dlg").close(); status("Klucz wygenerowany dla " + a.login + "."); renderAccounts() };
   const u = $("#unlinkKey");
   if (u) u.onclick = async () => { if (!confirm("Unieważnić klucz? Aplikacje tego konta stracą połączenie.")) return; await api("accounts", { body: { user: a.id, action: "unlink" } }); $("#dlg").close(); status("Klucz unieważniony."); renderAccounts() };
+}
+
+// Aircraft of an account inside the account editor: list, edit in place, add. Saved at once (like in the browser
+// card); the phone picks the change up at its next sync.
+const plSam = n => n === 1 ? "samolot" : ([2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? "samoloty" : "samolotów");
+async function accAircraft(a, j) {
+  const box = $("#accAcBody"); if (!box) return;
+  try { j = j || await api("accounts", { body: { user: a.id, action: "aircraft_list" } }) } catch (e) { box.textContent = "Nie udało się wczytać samolotów."; return }
+  $("#accAcInfo").textContent = `${j.aircraft.length} ${plSam(j.aircraft.length)}` + (j.limit != null ? ` · limit ${j.limit}` : " · bez limitu") + (j.pending ? ` · ${j.pending} zmian czeka na telefon` : "");
+  const opts = sel => j.types.map(([id, n]) => `<option value="${esc(id)}" ${id === sel ? "selected" : ""}>${esc(n)}</option>`).join("");
+  const form = (x = {}) => `<div class="acform" data-aid="${esc(x.id || "")}"><div class="f4">
+      <label>Rejestracja<input data-f="reg" value="${esc(x.reg || "")}" placeholder="SP-ABCD"></label>
+      <label class="w2">Typ<select data-f="type"><option value="">— wybierz —</option>${opts(x.type)}</select></label>
+      <label>Nalot [h]<input data-f="hours" type="number" step="0.1" min="0" value="${esc(x.hours ?? "")}"></label>
+      <label>Nr seryjny płatowca<input data-f="serial" value="${esc(x.serial || "")}"></label>
+      <label>Nr seryjny silnika<input data-f="engineSerial" value="${esc(x.engineSerial || "")}"></label>
+      <label>Rok produkcji<input data-f="year" type="number" min="1900" max="2100" value="${esc(x.year || "")}"></label></div>
+      <div class="arow"><button type="button" class="acsave">${x.id ? "Zapisz samolot" : "Dodaj samolot"}</button><button type="button" class="ghost accancel">Anuluj</button><span class="hint acerr" style="color:#c62828;margin:0"></span></div></div>`;
+  box.className = "";
+  box.innerHTML = (j.aircraft.length ? `<table class="actbl"><tr><th>Rejestracja</th><th>Typ</th><th>Nalot</th><th class="hide-sm">Rok</th><th class="hide-sm">Nr seryjny</th><th></th></tr>
+    ${j.aircraft.map(x => `<tr data-row="${esc(x.id)}"><td><b>${esc(x.reg)}</b></td><td>${esc(x.typeName)}</td><td class="nowrap">${x.hours != null ? esc(String(x.hours).replace(".", ",")) + " h" : "—"}</td><td class="hide-sm">${esc(x.year || "—")}</td><td class="hide-sm">${esc(x.serial || "—")}</td>
+      <td class="nowrap" style="text-align:right"><button type="button" class="ghost acedit" data-id="${esc(x.id)}">✎ Edytuj</button></td></tr>`).join("")}</table>`
+    : '<p class="hint" style="margin:0 0 8px">Na tym koncie nie ma jeszcze samolotów.</p>') + `<div id="acSlot"></div><div class="arow"><button type="button" class="ghost" id="acAdd">+ Dodaj samolot</button></div>`;
+  const open = x => {
+    box.querySelectorAll(".acform").forEach(f => f.remove()); box.querySelectorAll("tr.acopen").forEach(r => r.remove());
+    let host;
+    if (x) { const r = box.querySelector(`tr[data-row="${CSS.escape(x.id)}"]`); const tr = document.createElement("tr"); tr.className = "acopen"; tr.innerHTML = `<td colspan="6">${form(x)}</td>`; r.after(tr); host = tr }
+    else { $("#acSlot").innerHTML = form(); host = $("#acSlot") }
+    const f = host.querySelector(".acform"); f.querySelector("input").focus();
+    f.querySelector(".accancel").onclick = () => { f.closest("tr.acopen")?.remove(); f.remove() };
+    f.querySelector(".acsave").onclick = async e => {
+      const data = Object.fromEntries([...f.querySelectorAll("[data-f]")].map(i => [i.dataset.f, i.value.trim()]));
+      e.target.disabled = true;
+      try { const r = await api("accounts", { body: { user: a.id, action: "aircraft_save", aid: f.dataset.aid, data } }); status((f.dataset.aid ? "Zapisano samolot " : "Dodano samolot ") + data.reg.toUpperCase() + " na koncie " + a.login + "."); accAircraft(a, r) }
+      catch (err) { f.querySelector(".acerr").textContent = String(err.message || err).replace(/^\d{3}\s*/, ""); e.target.disabled = false }
+    };
+  };
+  box.querySelectorAll(".acedit").forEach(b => b.onclick = () => open(j.aircraft.find(x => x.id === b.dataset.id)));
+  $("#acAdd").onclick = () => open(null);
 }
 
 // ---------------------------------------------------------------- installations: manual Pro, reset

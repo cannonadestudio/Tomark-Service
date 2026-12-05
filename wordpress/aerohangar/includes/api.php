@@ -422,6 +422,26 @@ function ah_api_dispatch(): void
                 $uid = (int)($body['user'] ?? 0);
                 if (!get_userdata($uid)) ah_out(404, ['error' => 'no such user']);
                 $act = (string)($body['action'] ?? '');
+                // aircraft of the account – the administrator sees and edits them like the owner in the browser
+                if ($act === 'aircraft_list' || $act === 'aircraft_save') {
+                    if ($act === 'aircraft_save') {
+                        $aid = sanitize_text_field((string)($body['aid'] ?? ''));
+                        $in = (array)($body['data'] ?? []);
+                        $r = $aid !== '' ? ah_edit_aircraft($uid, $aid, $in) : ah_add_aircraft($uid, $in, true);
+                        if (is_wp_error($r)) ah_out(400, ['error' => $r->get_error_message()]);
+                        ah_log($u['login'], "account #$uid: aircraft " . ($aid !== '' ? 'edited' : 'added') . ' ' . ($in['reg'] ?? ''));
+                    }
+                    $s = ah_state_get($uid) ?? [];
+                    $cat = ah_mx_catalog($s)['types'];
+                    $list = [];
+                    foreach ((array)($s['aircraft'] ?? []) as $a) if (is_array($a) && isset($a['id'])) $list[] = ['id' => $a['id'], 'reg' => (string)($a['registration'] ?? ''),
+                        'type' => (string)($a['typeId'] ?? ''), 'typeName' => (string)($cat[$a['typeId'] ?? '']['name'] ?? ($a['typeId'] ?? '')), 'serial' => (string)($a['serial'] ?? ''),
+                        'engineSerial' => (string)($a['engineSerial'] ?? ''), 'year' => $a['yearBuilt'] ?? '', 'hours' => $a['hours'] ?? 0];
+                    $types = [];
+                    foreach ($cat as $id => $t) $types[] = [$id, (string)($t['name'] ?? $id)];
+                    usort($types, fn($x, $y) => strcasecmp($x[1], $y[1]));
+                    ah_out(200, ['aircraft' => $list, 'types' => $types, 'limit' => ah_aircraft_limit($uid), 'pending' => count((array)(get_user_meta($uid, 'aerohangar_web_pending', true) ?: []))]);
+                }
                 if ($act === 'profile') {
                     $r = ah_account_profile($uid, (array)($body['data'] ?? []), $u['login']);
                     if (is_wp_error($r)) ah_out(400, ['error' => $r->get_error_message()]);

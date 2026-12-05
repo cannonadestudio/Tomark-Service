@@ -226,6 +226,7 @@ function ah_state_web_change(int $uid, array $op): void
     update_user_meta($uid, 'aerohangar_state', wp_slash(wp_json_encode($s, JSON_UNESCAPED_UNICODE)));
     update_user_meta($uid, 'aerohangar_state_time', time());
     update_user_meta($uid, 'aerohangar_state_device', 'web');
+    update_user_meta($uid, 'aerohangar_aircraft', count(array_filter((array)($s['aircraft'] ?? []), 'is_array')));
     $p = get_user_meta($uid, 'aerohangar_web_pending', true);
     $p = is_array($p) ? $p : [];
     $p[] = $op;

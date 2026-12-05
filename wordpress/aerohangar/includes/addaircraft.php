@@ -101,16 +101,16 @@ function ah_aircraft_fields(int $uid, array $in, string $aid)
 }
 
 /** Adds the aircraft; returns its id or WP_Error. */
-function ah_add_aircraft(int $uid, array $in)
+function ah_add_aircraft(int $uid, array $in, bool $ignoreLimit = false)
 {
     $flds = ah_aircraft_fields($uid, $in, '');
     if (is_wp_error($flds)) return $flds;
     $s = ah_state_get($uid) ?? [];
     $lim = ah_aircraft_limit($uid);
-    if ($lim !== null && count(array_filter((array)($s['aircraft'] ?? []), 'is_array')) >= $lim) return new WP_Error('limit', "Osiągnięto limit samolotów na koncie ($lim).");
+    if (!$ignoreLimit && $lim !== null && count(array_filter((array)($s['aircraft'] ?? []), 'is_array')) >= $lim) return new WP_Error('limit', "Osiągnięto limit samolotów na koncie ($lim).");
     $ac = ['id' => wp_generate_uuid4()] + $flds + ['hoursUpdatedEpochDay' => intdiv(time(), DAY_IN_SECONDS)];
     ah_state_web_change($uid, ['op' => 'aircraft_add', 'aircraftId' => $ac['id'], 'aircraft' => $ac]);
-    ah_log('web', "user #$uid added aircraft {$ac['registration']} ({$ac['typeId']}) in the browser");
+    ah_log($ignoreLimit ? 'panel' : 'web', "user #$uid added aircraft {$ac['registration']} ({$ac['typeId']}) in the browser");
     return $ac['id'];
 }
 
