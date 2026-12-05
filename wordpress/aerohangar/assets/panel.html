@@ -937,6 +937,7 @@ function editAccount(a) {
   const isAdminUser = a.panelRole === "admin";
   const canDelete = !a.isAdmin && a.id !== state.meId;
   const wpStaff = ["administrator", "editor"].includes(a.wpRoleKey);
+  const roleName = (state.wpRoles || {})[a.wpRoleKey] || a.wpRole || "";
   const sw = (name, title, sub, on, extra = "") => `<label class="sw"><input type="checkbox" name="${name}" ${on ? "checked" : ""} ${extra}><span class="tg"></span><span class="swt">${title}${sub ? `<small>${sub}</small>` : ""}</span></label>`;
   const seg = (name, val, opts) => `<span class="seg">${opts.map(([v, n]) => `<label><input type="radio" name="${name}" value="${v}" ${String(val || "") === v ? "checked" : ""}><i>${n}</i></label>`).join("")}</span>`;
   const today = new Date().toISOString().slice(0, 10);
@@ -945,7 +946,7 @@ function editAccount(a) {
     a.blocked ? '<span class="pill bad">Zablokowane</span>' : (a.hasAccess || a.proActive ? '<span class="pill ok">Dostęp aktywny</span>' : '<span class="pill off">Bez dostępu</span>'),
     proOn ? `<span class="pill pro">PRO ręcznie · ${a.proUntil ? "do " + esc(a.proUntil) : "bez limitu"}</span>` : "",
     a.access ? `<span class="pill pro">Zakup: ${esc(PLAN[a.access.plan] || a.access.plan)}${a.access.until ? " do " + new Date(a.access.until * 1000).toISOString().slice(0, 10) : ""}</span>` : "",
-    `<span class="pill role">${esc(a.wpRole || "")}</span>`].join("");
+    `<span class="pill role">${esc(roleName)}</span>`].join("");
   const initials = (a.name || a.login || "?").split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase();
   const secs = Object.entries(state.panelSections || {});
   const rows = []; for (let i = 0; i < secs.length; i += 2) rows.push(secs.slice(i, i + 2));
@@ -981,7 +982,7 @@ function editAccount(a) {
         <h4 style="margin-top:16px"><span class="n">5</span>Notatka</h4>
         <input name="note" value="${esc(a.note)}" placeholder="widoczna tylko dla administracji" style="width:100%"></section>
       <section class="acard full"><h4><span class="n">6</span>Zaplecze – tylko administracja i redaktorzy
-          <span class="hint" style="margin:0 0 0 auto;font-weight:400">${isAdminUser ? "administrator WordPressa – pełny dostęp" : wpStaff ? "rola " + esc(a.wpRole) + " – ustawienia działają" : "to konto: " + esc(a.wpRole) + " → bez dostępu (zaplecze tylko dla roli Administrator / Redaktor)"}</span></h4>
+          <span class="hint" style="margin:0 0 0 auto;font-weight:400">${isAdminUser ? "administrator WordPressa – pełny dostęp" : wpStaff ? "rola " + esc(roleName) + " – ustawienia działają" : "to konto: " + esc(roleName) + " → bez dostępu (zaplecze tylko dla roli Administrator / Redaktor)"}</span></h4>
         <div class="${wpStaff || isAdminUser ? "" : "dim"}">
         ${isAdminUser ? "" : `<input type="hidden" name="panelRole" value="${esc(a.panelRole || "")}">
         <div class="preset" id="rolePreset"><button type="button" class="chipbtn" data-role="">brak dostępu</button><button type="button" class="chipbtn" data-role="viewer">tylko podgląd</button><button type="button" class="chipbtn" data-role="editor">redaktor (edycja danych)</button><button type="button" class="chipbtn" disabled title="Administratora ustawia się w WordPressie">administrator</button></div>`}
