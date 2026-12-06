@@ -73,3 +73,8 @@ jobs:
           gh release view app-latest >/dev/null 2>&1 || gh release create app-latest --title "AeroHangar – najnowsza wersja" --notes "Plik do instalacji na telefonie." --prerelease
           gh release edit app-latest --title "AeroHangar $VER" --notes "Najnowsza wersja aplikacji: $VER. Otwórz na telefonie: AeroHangar.apk → Zainstaluj."
           gh release upload app-latest AeroHangar.apk --clobber
+          # Google Play: the bundle is published only when it is signed with the own key (debug-signed bundles are refused by Play)
+          if [ -n "$AH_KEYSTORE_FILE" ]; then
+            cp "$(ls app/build/outputs/bundle/release/*.aab | head -1)" AeroHangar-play.aab
+            gh release upload app-latest AeroHangar-play.aab --clobber
+          fi
