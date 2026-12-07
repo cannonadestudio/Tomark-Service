@@ -10,11 +10,11 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.cannonadestudio.aerohangar"
+        applicationId = "com.AeroHangar"
         minSdk = 24
         targetSdk = 36
-        versionCode = 46
-        versionName = "3.15.1"
+        versionCode = 47
+        versionName = "3.15.2"
     }
 
     // Release signing: the key comes from GitHub secrets (see README "Podpis aplikacji").
