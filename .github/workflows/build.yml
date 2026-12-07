@@ -31,18 +31,25 @@ jobs:
       - name: Release key (if the secret is set)
         env:
           KS: ${{ secrets.AH_KEYSTORE_BASE64 }}
+          KSPW: ${{ secrets.AH_KEYSTORE_PASSWORD }}
         run: |
           if [ -n "$KS" ]; then
-            echo "$KS" | base64 -d > "$RUNNER_TEMP/aerohangar.jks"
-            echo "AH_KEYSTORE_FILE=$RUNNER_TEMP/aerohangar.jks" >> "$GITHUB_ENV"
-            echo "Signing with own key"
+            # tolerate pasting mistakes: spaces, line breaks, a copied "Wartosc:" / "Haslo …:" label
+            PW=$(printf '%s' "$KSPW" | tr -d '\r' | sed -E 's/^.*:[[:space:]]*//' | tr -d '[:space:]')
+            printf '%s' "$KS" | tr -d '\r' | grep -vi 'wartos' | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/aerohangar.jks" || true
+            echo "::add-mask::$PW"
+            if keytool -list -keystore "$RUNNER_TEMP/aerohangar.jks" -storepass "$PW" -alias aerohangar >/dev/null 2>&1; then
+              echo "AH_KEYSTORE_FILE=$RUNNER_TEMP/aerohangar.jks" >> "$GITHUB_ENV"
+              echo "AH_KEYSTORE_PASSWORD=$PW" >> "$GITHUB_ENV"
+              echo "Signing with own key"
+            else
+              echo "::warning::AH_KEYSTORE_BASE64 / AH_KEYSTORE_PASSWORD do not open the key (wrong password or incomplete copy) – signed with the test key"
+            fi
           else
             echo "::warning::No AH_KEYSTORE_BASE64 secret – release APK signed with the test key"
           fi
 
       - name: Build
-        env:
-          AH_KEYSTORE_PASSWORD: ${{ secrets.AH_KEYSTORE_PASSWORD }}
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           chmod +x gradlew
