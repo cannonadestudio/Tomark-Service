@@ -77,4 +77,8 @@ jobs:
           if [ -n "$AH_KEYSTORE_FILE" ]; then
             cp "$(ls app/build/outputs/bundle/release/*.aab | head -1)" AeroHangar-play.aab
             gh release upload app-latest AeroHangar-play.aab --clobber
+          else
+            # no own key yet: the bundle (test-signed) is kept so it can be re-signed by hand with the upload key
+            cp "$(ls app/build/outputs/bundle/release/*.aab | head -1)" AeroHangar-test-signed.aab
+            gh release upload app-latest AeroHangar-test-signed.aab --clobber
           fi
