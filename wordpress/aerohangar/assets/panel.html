@@ -107,6 +107,7 @@ button.pub.on{background:var(--teal)}
 button.pub.off{background:#b9b3c4}
 .small input{width:100%}
 /* account editor */
+details.fagrp{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0;background:#fff}details.fagrp>summary{cursor:pointer;padding:4px 0;font-size:15px;color:var(--violet)}details.fagrp table{margin-top:6px}
 table.actbl{font-size:14px}table.actbl th{font-size:12px;color:#7A8595;font-weight:700}table.actbl td{vertical-align:middle}
 .acform{background:#F7F9FC;border:1px solid var(--line);border-radius:12px;padding:12px;margin:6px 0}
 .acform .f4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.acform .w2{grid-column:span 2}
@@ -1081,12 +1082,24 @@ async function accAircraft(a, j) {
   $("#acAdd").onclick = () => open(null);
 }
 
+// Groups for the all-aircraft list: category (UL / EASA), manufacturer, type, owner's plan, owner.
+const FA_GROUPS = [["category", "kategoria (UL / EASA)"], ["maker", "producent"], ["type", "typ samolotu"], ["plan", "rodzaj konta"], ["owner", "właściciel"], ["none", "bez grup"]];
+const FA_PLAN = { pilot: "Pilot / właściciel", mechanic: "Mechanik", school: "Szkoła lotnicza", dealer: "Dealer", service: "Serwis", club: "Aeroklub" };
+function groupsOf(list, grp) {
+  const key = x => grp === "category" ? (x.category || "Inne / własne typy") : grp === "maker" ? (x.maker || "Inny producent") : grp === "type" ? (x.typeName || "Bez typu")
+    : grp === "plan" ? (FA_PLAN[x.plan] || "Bez planu") : grp === "owner" ? `${x.owner} (${x.login})` : "Wszystkie samoloty";
+  const m = new Map(); list.forEach(x => { const k = key(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x) });
+  return [...m.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], "pl"));
+}
+const sumHours = items => { const h = items.reduce((s, x) => s + (+x.hours || 0), 0); return h ? "łącznie " + Math.round(h).toLocaleString("pl-PL") + " h nalotu" : "" };
+
 // All aircraft of all accounts (administrator): search, edit in place, add to any account.
 async function renderFleetAll(j) {
   const v = $("#view");
   if (!j) { v.innerHTML = '<p class="hint">Wczytywanie samolotów…</p>'; j = await api("fleet_all") }
   state.fleetAll = j; state.fleetCount = j.aircraft.length;
   const q = (state.fleetQ || "").toLowerCase();
+  let grp = state.fleetGroup; if (!grp) { try { grp = localStorage.getItem("ahFleetGroup") } catch (_) {} } grp = FA_GROUPS.some(g => g[0] === grp) ? grp : "category";
   const list = j.aircraft.filter(x => !q || [x.reg, x.reg.replace("-", ""), x.typeName, x.owner, x.login, x.serial, x.engineSerial].join(" ").toLowerCase().includes(q));
   const opts = sel => j.types.map(([id, n]) => `<option value="${esc(id)}" ${id === sel ? "selected" : ""}>${esc(n)}</option>`).join("");
   const form = (x = {}) => `<div class="acform" data-aid="${esc(x.id || "")}" data-uid="${x.uid || ""}"><div class="f4">
@@ -1101,15 +1114,18 @@ async function renderFleetAll(j) {
   v.innerHTML = `<div class="card">
     <div class="row" style="align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
       <h2 class="sec" style="margin:0">Wszystkie samoloty <span class="chip">${j.aircraft.length}</span></h2><span style="flex:1"></span>
-      <input id="fq" placeholder="Szukaj: rejestracja, typ, właściciel, nr seryjny…" value="${esc(state.fleetQ || "")}" style="min-width:280px;flex:0 1 380px">
+      <label style="flex-direction:row;align-items:center;gap:6px;font-weight:700">Grupuj<select id="fg">${FA_GROUPS.map(([k, n]) => `<option value="${k}" ${k === grp ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+      <input id="fq" placeholder="Szukaj: rejestracja, typ, właściciel, nr seryjny…" value="${esc(state.fleetQ || "")}" style="min-width:240px;flex:0 1 340px">
       <button type="button" id="faAdd">+ Dodaj samolot</button></div>
     <div id="faSlot"></div>
-    ${list.length ? `<table class="actbl" style="width:100%"><tr><th>Rejestracja</th><th>Typ</th><th>Nalot</th><th class="hide-sm">Rok</th><th class="hide-sm">Nr seryjny</th><th>Właściciel</th><th></th></tr>
-      ${list.map(x => `<tr data-row="${esc(x.uid + ":" + x.id)}"><td><b>${esc(x.reg)}</b></td><td>${esc(x.typeName)}</td><td class="nowrap">${x.hours != null && x.hours !== "" ? esc(String(x.hours).replace(".", ",")) + " h" : "—"}</td><td class="hide-sm">${esc(x.year || "—")}</td><td class="hide-sm">${esc(x.serial || "—")}</td>
+    ${list.length ? groupsOf(list, grp).map(([g, items]) => `<details class="fagrp" open><summary><b>${esc(g)}</b> <span class="chip">${items.length}</span>${grp !== "none" ? `<span class="hint" style="margin:0 0 0 8px">${esc(sumHours(items))}</span>` : ""}</summary>
+      <table class="actbl" style="width:100%"><tr><th>Rejestracja</th><th>Typ</th><th>Nalot</th><th class="hide-sm">Rok</th><th class="hide-sm">Nr seryjny</th><th>Właściciel</th><th></th></tr>
+      ${items.map(x => `<tr data-row="${esc(x.uid + ":" + x.id)}"><td><b>${esc(x.reg)}</b></td><td>${esc(x.typeName)}${x.category ? ` <span class="chip">${esc(x.category)}</span>` : ""}</td><td class="nowrap">${x.hours != null && x.hours !== "" ? esc(String(x.hours).replace(".", ",")) + " h" : "—"}</td><td class="hide-sm">${esc(x.year || "—")}</td><td class="hide-sm">${esc(x.serial || "—")}</td>
         <td>${esc(x.owner)} <span class="hint" style="margin:0">${esc(x.login)}</span></td>
-        <td class="nowrap" style="text-align:right"><button type="button" class="ghost faedit" data-k="${esc(x.uid + ":" + x.id)}">✎ Edytuj</button></td></tr>`).join("")}</table>`
+        <td class="nowrap" style="text-align:right"><button type="button" class="ghost faedit" data-k="${esc(x.uid + ":" + x.id)}">✎ Edytuj</button></td></tr>`).join("")}</table></details>`).join("")
       : `<p class="hint">${j.aircraft.length ? "Nic nie pasuje do wyszukiwania." : "W systemie nie ma jeszcze samolotów."}</p>`}
     <p class="hint">Zmiany zapisują się od razu; telefon właściciela pobierze je przy następnej synchronizacji.</p></div>`;
+  $("#fg").onchange = e => { state.fleetGroup = e.target.value; try { localStorage.setItem("ahFleetGroup", e.target.value) } catch (_) {} renderFleetAll(j) };
   const fq = $("#fq"); let t;
   fq.oninput = () => { clearTimeout(t); t = setTimeout(() => { state.fleetQ = fq.value; const pos = fq.selectionStart; renderFleetAll(j); const n = $("#fq"); n.focus(); n.setSelectionRange(pos, pos) }, 200) };
   const open = x => {

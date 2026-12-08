@@ -419,11 +419,14 @@ function ah_api_dispatch(): void
                 $s = ah_state_get((int)$w->ID);
                 if (!is_array($s) || empty($s['aircraft'])) continue;
                 $cat = ah_mx_catalog($s)['types'];
+                $plan = (string)(ah_permissions((int)$w->ID)['plan'] ?? '');
                 foreach ($cat as $id => $t) $types[$id] = (string)($t['name'] ?? $id);
                 foreach ((array)$s['aircraft'] as $a) if (is_array($a) && isset($a['id'])) $rows[] = ['id' => $a['id'], 'reg' => (string)($a['registration'] ?? ''),
                     'type' => (string)($a['typeId'] ?? ''), 'typeName' => (string)($cat[$a['typeId'] ?? '']['name'] ?? ($a['typeId'] ?? '')), 'serial' => (string)($a['serial'] ?? ''),
                     'engineSerial' => (string)($a['engineSerial'] ?? ''), 'year' => $a['yearBuilt'] ?? '', 'hours' => $a['hours'] ?? 0,
-                    'uid' => (int)$w->ID, 'owner' => $w->display_name ?: $w->user_login, 'login' => $w->user_login];
+                    'uid' => (int)$w->ID, 'owner' => $w->display_name ?: $w->user_login, 'login' => $w->user_login,
+                    'category' => (string)($cat[$a['typeId'] ?? '']['category'] ?? ''), 'maker' => (string)($cat[$a['typeId'] ?? '']['manufacturer'] ?? ''),
+                    'plan' => $plan];
             }
             if (!$types) foreach (ah_mx_catalog([])['types'] as $id => $t) $types[$id] = (string)($t['name'] ?? $id);
             asort($types, SORT_NATURAL | SORT_FLAG_CASE);
