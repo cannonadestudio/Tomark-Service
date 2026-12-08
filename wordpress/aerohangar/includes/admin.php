@@ -16,6 +16,7 @@ function ah_admin_sections(): array
         'aerohangar-p-contacts' => ['Kontakty', 'c_service'],
         'aerohangar-p-money' => ['Partnerzy i reklamy', 'partners'],
         'aerohangar-p-accounts' => ['Konta użytkowników', 'accounts'],
+        'aerohangar-p-fleet' => ['Wszystkie samoloty', 'fleetall'],
         'aerohangar-p-users' => ['Zgłoszenia i statystyki', 'subs'],
         'aerohangar-p-history' => ['Historia i kopie', 'history'],
         'aerohangar-p-settings' => ['Ustawienia panelu', 'settings'],
@@ -26,7 +27,7 @@ add_action('admin_menu', function () {
     add_menu_page('AeroHangar', 'AeroHangar', 'aerohangar_view', 'aerohangar-panel', 'aerohangar_embed_page', 'dashicons-airplane', 58);
     $i = 0;
     foreach (ah_admin_sections() as $slug => [$title, $tab]) {
-        $cap = $tab === 'settings' ? 'manage_options' : 'aerohangar_view';
+        $cap = in_array($tab, ['settings', 'fleetall'], true) ? 'manage_options' : 'aerohangar_view';
         add_submenu_page('aerohangar-panel', 'AeroHangar – ' . $title, $title, $cap, $slug, 'aerohangar_embed_page', $i++);
     }
     add_submenu_page('aerohangar-panel', 'AeroHangar – informacje', 'Informacje i produkty', 'aerohangar_view', 'aerohangar', 'aerohangar_info_page', 50);
@@ -39,18 +40,23 @@ add_action('admin_menu', function () {
 function aerohangar_embed_page(): void
 {
     $slug = sanitize_key($_GET['page'] ?? 'aerohangar-panel');
-    $tab = ah_admin_sections()[$slug][1] ?? 'home';
+    [$title, $tab] = ah_admin_sections()[$slug] ?? ['Pulpit', 'home'];
     $src = admin_url('admin.php?page=aerohangar-app&embed=1');
     ?>
-    <div class="wrap ah-embed-wrap" style="margin:10px 20px 0 0">
-        <iframe id="ah-panel-frame" title="AeroHangar" style="width:100%;border:0;display:block;background:#F2F4F8;border-radius:8px;height:calc(100vh - 32px - 30px)"></iframe>
+    <div class="wrap ah-embed-wrap">
+        <h1 class="wp-heading-inline">AeroHangar – <?php echo esc_html($title); ?></h1>
+        <hr class="wp-header-end">
+        <iframe id="ah-panel-frame" title="AeroHangar" scrolling="no" style="width:100%;border:0;display:block;background:transparent;min-height:400px;height:calc(100vh - 140px);overflow:hidden;margin-top:8px"></iframe>
     </div>
     <script>
     (function () {
         var f = document.getElementById('ah-panel-frame');
         var tab = (location.hash.length > 1 ? location.hash.slice(1) : <?php echo wp_json_encode($tab); ?>);
         f.src = <?php echo wp_json_encode($src); ?> + '#' + tab;
-        document.getElementById('wpfooter') && (document.getElementById('wpfooter').style.display = 'none');
+        // the frame grows with its content: one page scroll (WordPress), no second scrollbar inside
+        function fit() { try { var d = f.contentDocument; if (!d || !d.body) return; var h = Math.max(d.body.scrollHeight, d.documentElement.scrollHeight); if (Math.abs(f.offsetHeight - h) > 2) f.style.height = h + 'px'; } catch (e) {} }
+        f.addEventListener('load', function () { fit(); try { new f.contentWindow.ResizeObserver(fit).observe(f.contentDocument.body); } catch (e) {} });
+        setInterval(fit, 700);
     })();
     </script>
     <?php
@@ -63,7 +69,7 @@ add_action('admin_init', function () {
     $html = (string)file_get_contents(AEROHANGAR_DIR . '/assets/panel.html');
     $cfg = ['api' => rest_url('aerohangar/v1/api'), 'nonce' => wp_create_nonce('wp_rest'), 'assets' => AEROHANGAR_URL . 'assets/',
         'wpAdmin' => admin_url('admin.php?page=aerohangar'), 'login' => wp_login_url(admin_url('admin.php?page=aerohangar-panel')),
-        'embed' => !empty($_GET['embed']), 'adminPages' => array_map(fn($x) => $x[1], ah_admin_sections()), 'adminBase' => admin_url('admin.php?page=')];
+        'embed' => !empty($_GET['embed']), 'frame' => !empty($_GET['embed']), 'restNonceUrl' => admin_url('admin-ajax.php?action=rest-nonce'), 'adminPages' => array_map(fn($x) => $x[1], ah_admin_sections()), 'adminBase' => admin_url('admin.php?page=')];
     $html = str_replace('/*AH_WP_CONFIG*/', 'window.AH_WP = ' . wp_json_encode($cfg) . ';', $html);
     $html = str_replace('href="favicon.ico"', 'href="' . esc_url(AEROHANGAR_URL . 'assets/favicon.ico') . '"', $html);
     $html = str_replace(['href="icon-192.png"', 'href="apple-touch-icon.png"'], ['href="' . esc_url(AEROHANGAR_URL . 'assets/icon-192.png') . '"', 'href="' . esc_url(AEROHANGAR_URL . 'assets/apple-touch-icon.png') . '"'], $html);

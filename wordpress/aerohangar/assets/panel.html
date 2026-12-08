@@ -162,6 +162,34 @@ table.perm td:nth-child(odd){font-weight:700;color:var(--violet)}table.perm td s
 .chip.p{background:#0B2A5B;color:#fff}
 fieldset.partner{border:1px solid var(--line);border-radius:12px;margin-top:12px;padding:10px 12px}
 fieldset.partner legend{color:var(--pink);font-weight:600;padding:0 6px}
+/* Inside wp-admin: the WordPress admin look – white boxes with a thin grey edge, WordPress blue, the admin font */
+body.embed.inframe{--violet:#1d2327;--blue:#2271b1;--teal:#2271b1;--pink:#2271b1;--line:#c3c4c7;--muted:#646970;font-size:13px;color:#1d2327;background:transparent!important}
+body.embed .layout{padding:0!important}
+body.embed .sec{color:#1d2327;font-size:14px;font-weight:600;margin:20px 0 4px}
+body.embed .tiles{gap:12px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+body.embed .tile{border:1px solid #c3c4c7;border-radius:4px;box-shadow:0 1px 1px rgba(0,0,0,.04);min-height:96px;padding:14px 16px}
+body.embed .tile:hover{transform:none;border-color:#2271b1}
+body.embed .tile .n{font-size:28px;font-weight:400;color:#1d2327}
+body.embed .tile .l{font-size:14px;font-weight:600;color:#2271b1}
+body.embed .tile.accent{background:#2271b1;border-color:#2271b1}body.embed .tile.accent .n,body.embed .tile.accent .l{color:#fff}
+body.embed .card{border:1px solid #c3c4c7;border-radius:4px;box-shadow:0 1px 1px rgba(0,0,0,.04);padding:16px 20px}
+body.embed button{border-radius:3px;font-weight:400;padding:4px 12px;min-height:30px;background:#2271b1;border:1px solid #2271b1;color:#fff;font-size:13px}
+body.embed button:hover{background:#135e96;border-color:#135e96}
+body.embed button.ghost{background:#f6f7f7;color:#2271b1;border-color:#2271b1}
+body.embed button.ghost:hover{background:#f0f0f1;color:#0a4b78}
+body.embed button.danger{background:#fff;color:#b32d2e;border-color:#b32d2e}
+body.embed input,body.embed select,body.embed textarea{border:1px solid #8c8f94;border-radius:4px;padding:4px 8px;min-height:30px;font-size:14px;box-shadow:none}
+body.embed input:focus,body.embed select:focus,body.embed textarea:focus{border-color:#2271b1;box-shadow:0 0 0 1px #2271b1;outline:0}
+body.embed nav#tabs.shown{border:0!important;background:transparent!important;padding:0 0 8px;gap:0;border-bottom:1px solid #c3c4c7!important;border-radius:0!important}
+body.embed nav#tabs .tab{border:1px solid transparent;border-bottom:0;border-radius:0;background:transparent;color:#2271b1;padding:6px 12px;font-weight:600;font-size:13px;margin-bottom:-1px}
+body.embed nav#tabs .tab.on{background:#f0f0f1;color:#1d2327;border-color:#c3c4c7}
+body.embed nav#tabs .tab .cnt{background:#dcdcde;color:#1d2327}body.embed nav#tabs .tab.on .cnt{background:#c3c4c7;color:#1d2327}
+body.embed .chip{background:#f0f0f1;color:#1d2327;border-radius:3px}body.embed .chip.p{background:#2271b1;color:#fff}
+body.embed table th{color:#1d2327;font-weight:600}
+body.embed dialog{border:1px solid #c3c4c7;border-radius:4px;box-shadow:0 3px 30px rgba(0,0,0,.2)}
+body.embed dialog.wide{background:#f0f0f1}body.embed .acc-head{background:#1d2327;border-radius:4px}body.embed .acard{border-radius:4px;border-color:#c3c4c7}
+body.embed #status{border-radius:4px}
+html:has(body.embed){overflow:hidden}
 </style>
 </head>
 <body>
@@ -273,7 +301,7 @@ function status(msg, ok = true) {
 }
 
 // ---------------------------------------------------------------- server API
-async function api(action, opts = {}) {
+async function api(action, opts = {}, retried) {
   const WP = window.AH_WP;
   const r = await fetch((WP ? WP.api + (WP.api.includes("?") ? "&a=" : "?a=") : "api.php?a=") + action + (opts.q || ""), {
     method: opts.body ? "POST" : "GET", credentials: "same-origin",
@@ -281,6 +309,11 @@ async function api(action, opts = {}) {
     body: opts.body ? JSON.stringify(opts.body) : undefined,
   });
   const j = await r.json().catch(() => ({}));
+  // WordPress session still valid but the page's security code went stale (long-open tab, page cache): get a fresh
+  // one and repeat once, instead of asking to log in again
+  if ((r.status === 401 || r.status === 403) && WP && WP.restNonceUrl && !retried && action !== "login") {
+    try { const n = await fetch(WP.restNonceUrl, { credentials: "same-origin" }).then(x => x.ok ? x.text() : ""); if (/^[a-f0-9]{8,12}$/.test(n.trim())) { state.csrf = n.trim(); return api(action, opts, true) } } catch (e) {}
+  }
   if (r.status === 401 && action !== "login") { showLogin(); throw new Error("401 zaloguj się ponownie") }
   if (!r.ok) throw new Error(r.status + " " + (j.error || r.statusText));
   return j;
@@ -304,7 +337,7 @@ async function writeFile(key, message) {
     throw e;
   }
 }
-function showLogin() { if (window.AH_WP) { location.href = window.AH_WP.login; return } $("#login").style.display = ""; $("#who").style.display = "none"; $("#view").innerHTML = ""; $("#tabs").innerHTML = ""; $("#tabs").classList.remove("shown") }
+function showLogin() { if (window.AH_WP) { try { window.top.location.href = window.AH_WP.login } catch (e) { location.href = window.AH_WP.login } return } $("#login").style.display = ""; $("#who").style.display = "none"; $("#view").innerHTML = ""; $("#tabs").innerHTML = ""; $("#tabs").classList.remove("shown") }
 async function start() {
   const me = await api("me");
   if (!me.user) return showLogin();

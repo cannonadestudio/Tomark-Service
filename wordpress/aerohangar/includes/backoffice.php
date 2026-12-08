@@ -128,7 +128,7 @@ function ah_output_panel(): void
 {
     $html = (string)file_get_contents(AEROHANGAR_DIR . '/assets/panel.html');
     $cfg = ['api' => rest_url('aerohangar/v1/api'), 'nonce' => wp_create_nonce('wp_rest'), 'assets' => AEROHANGAR_URL . 'assets/',
-        'wpAdmin' => ah_login_page_url(), 'front' => true, 'frame' => !empty($_GET['frame']),
+        'wpAdmin' => ah_login_page_url(), 'front' => true, 'frame' => !empty($_GET['frame']), 'restNonceUrl' => admin_url('admin-ajax.php?action=rest-nonce'),
         'login' => wp_login_url(home_url('/index.php/aerohangar-panel')), 'client' => !ah_is_staff()];
     $html = str_replace('/*AH_WP_CONFIG*/', 'window.AH_WP = ' . wp_json_encode($cfg) . ';', $html);
     $html = str_replace('href="favicon.ico"', 'href="' . esc_url(AEROHANGAR_URL . 'assets/favicon.ico') . '"', $html);
