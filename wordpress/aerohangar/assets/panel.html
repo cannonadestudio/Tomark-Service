@@ -202,7 +202,7 @@ html:has(body.embed){overflow:hidden}
 <main>
   <div id="status" class="status"></div>
 
-  <section class="card" id="login" style="max-width:420px;margin:30px auto">
+  <section class="card" id="login" style="max-width:420px;margin:30px auto;display:none">
     <h3 style="margin-top:0">Logowanie</h3>
     <form id="loginForm">
       <label>Login<input id="lg" autocomplete="username" required></label>
@@ -210,7 +210,7 @@ html:has(body.embed){overflow:hidden}
       <div class="row" style="margin-top:12px"><button>Zaloguj</button></div>
     </form>
   </section>
-  <section id="view"></section>
+  <section id="view"><p style="color:#646970;margin:16px 0">Wczytywanie…</p></section>
 </main>
 </div>
 

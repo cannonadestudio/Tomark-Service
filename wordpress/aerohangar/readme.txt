@@ -2,7 +2,7 @@
 Contributors: Cannonade Łukasz Bełdowski
 Requires at least: 6.2
 Requires PHP: 8.1
-Stable tag: 1.30.0
+Stable tag: 1.30.1
 License: GPLv2 or later
 
 Serwer aplikacji AeroHangar w WordPressie + konta pilotów (Konto Cannonade: jeden klucz dla AeroHangar i Pilot Logbook) + sprzedaż dostępu przez WooCommerce.
@@ -31,6 +31,9 @@ UWAGA (Google Play): w aplikacji z Google Play nie umieszczaj linków ani przyci
 Publiczne: wp-content/uploads/aerohangar/data/*.json. Prywatne: tabela {prefix}aerohangar_store w bazie WordPressa (kopia bazy = kopia wszystkiego).
 
 == Changelog ==
+= 1.30.1 =
+* Kokpit: przy przechodzeniu między stronami AeroHangar nie miga już okienko logowania (zamiast niego krótko „Wczytywanie…”).
+
 = 1.30.0 =
 * Panel w kokpicie WordPressa wygląda jak część WordPressa: tytuł strony, białe pola z szarą ramką, niebieskie przyciski, jedna przewijana strona (bez drugiego paska przewijania).
 * Bez ponownego logowania: wygasły kod bezpieczeństwa odświeża się sam; logowanie, gdy naprawdę potrzebne, otwiera się na całej stronie, nie w ramce.
