@@ -1,7 +1,18 @@
 {
- "version": 8,
- "updated": "2026-11-19",
+ "version": 9,
+ "updated": "2026-12-11",
  "bulletins": [
+  {
+   "id": "EASA-AD-2026-0191R1",
+   "date": "2026-12-11",
+   "title": "EASA AD 2026-0191R1: Wings – Wings, Flap Assembly and Elevator – Inspection / Modification | ELIXIR AIRCRAFT | Elixir | 329 kb | 585 kb",
+   "groups": [
+    "ELIXIRAIRCRA"
+   ],
+   "kind": "AD",
+   "mandatory": true,
+   "url": "https://ad.easa.europa.eu/ad/2026-0191R1"
+  },
   {
    "id": "EVEKTORHARMONYHARMONYLSA050B",
    "date": "2026-11-18",
